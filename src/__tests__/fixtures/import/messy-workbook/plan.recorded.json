@@ -1,0 +1,145 @@
+{
+  "sheets": [
+    {
+      "file": "book.xlsx",
+      "sheet": "2024",
+      "entity": "visits",
+      "grain": "visit",
+      "key": null,
+      "columns": [
+        {
+          "column": "Customer",
+          "field": "customer_name",
+          "transform": {
+            "name": "full_name_split"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Phone",
+          "field": "phone",
+          "transform": {
+            "name": "phone",
+            "rank": "primary"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Address",
+          "field": "address",
+          "transform": {
+            "name": "address_single_cell"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Service",
+          "field": "service",
+          "transform": {
+            "name": "service_from_text"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Date",
+          "field": "service_date",
+          "transform": {
+            "name": "date",
+            "order": "mdy"
+          },
+          "confidence": 0.8
+        },
+        {
+          "column": "Amount",
+          "field": "amount",
+          "transform": {
+            "name": "money"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Notes",
+          "field": "notes",
+          "transform": {
+            "name": "keep_as_note"
+          },
+          "confidence": 0.95
+        }
+      ],
+      "confidence": 0.85
+    },
+    {
+      "file": "book.xlsx",
+      "sheet": "2025",
+      "entity": "visits",
+      "grain": "visit",
+      "key": null,
+      "columns": [
+        {
+          "column": "Client Name",
+          "field": "customer_name",
+          "transform": {
+            "name": "full_name_split"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Client Phone",
+          "field": "phone",
+          "transform": {
+            "name": "phone",
+            "rank": "primary"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Visit Date",
+          "field": "service_date",
+          "transform": {
+            "name": "date",
+            "order": "mdy"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Visit Service",
+          "field": "service",
+          "transform": {
+            "name": "service_from_text"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Visit Amount",
+          "field": "amount",
+          "transform": {
+            "name": "money"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Notes",
+          "field": "notes",
+          "transform": {
+            "name": "keep_as_note"
+          },
+          "confidence": 0.95
+        }
+      ],
+      "confidence": 0.85
+    },
+    {
+      "file": "book.xlsx",
+      "sheet": "Notes",
+      "entity": "ignore",
+      "grain": "none",
+      "key": null,
+      "columns": [],
+      "confidence": 0.9
+    }
+  ],
+  "joins": [],
+  "questions": [
+    "Does a refund row mean you paid that customer back?"
+  ]
+}

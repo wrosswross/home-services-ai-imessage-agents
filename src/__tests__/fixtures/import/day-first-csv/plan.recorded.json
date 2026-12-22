@@ -1,0 +1,74 @@
+{
+  "sheets": [
+    {
+      "file": "clients.csv",
+      "sheet": "Sheet1",
+      "entity": "customers",
+      "grain": "customer",
+      "key": null,
+      "columns": [
+        {
+          "column": "Name",
+          "field": "customer_name",
+          "transform": {
+            "name": "full_name_split"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Mobile",
+          "field": "phone",
+          "transform": {
+            "name": "phone",
+            "rank": "primary"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Email",
+          "field": "email",
+          "transform": {
+            "name": "email_first_of_list"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Address",
+          "field": "address",
+          "transform": {
+            "name": "address_single_cell"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Postcode",
+          "field": "zip",
+          "transform": {
+            "name": "address_parts"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Last service",
+          "field": "service_date",
+          "transform": {
+            "name": "date",
+            "order": "dmy"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Amount",
+          "field": "amount",
+          "transform": {
+            "name": "money"
+          },
+          "confidence": 0.95
+        }
+      ],
+      "confidence": 0.95
+    }
+  ],
+  "joins": [],
+  "questions": []
+}

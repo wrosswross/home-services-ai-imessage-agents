@@ -1,0 +1,126 @@
+{
+  "description": "A day-first CSV with a UTF-8 byte order mark. 13/02/2025 proves day-first; 04/03/2025 must read as 4 March.",
+  "files": {
+    "clients.csv": {
+      "route": "spreadsheet",
+      "format": "csv",
+      "sheets": [
+        {
+          "sheetName": "Sheet1",
+          "headerRow": 0,
+          "headerRowCount": 1,
+          "headers": [
+            "Name",
+            "Mobile",
+            "Email",
+            "Address",
+            "Postcode",
+            "Last service",
+            "Amount"
+          ],
+          "dataRowCount": 5,
+          "totalRows": [],
+          "mergedRanges": 0,
+          "columns": {
+            "Last service": {
+              "dateOrder": "dmy",
+              "dateEvidence": {
+                "numeric": 5,
+                "firstPartOver12": 3,
+                "secondPartOver12": 0
+              }
+            },
+            "Amount": {
+              "minHits": {
+                "money": 1
+              },
+              "topShape": "dd.dd"
+            },
+            "Mobile": {
+              "fillRate": 0.8,
+              "minHits": {
+                "phone": 1
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "plan": {
+    "note": "Answer key for the live eval (pnpm eval:import). A list means any of those fields is right.",
+    "sheets": {
+      "clients.csv#Sheet1": {
+        "entity": "customers",
+        "columns": {
+          "Name": "customer_name",
+          "Mobile": "phone",
+          "Email": "email",
+          "Address": "address",
+          "Postcode": "zip",
+          "Last service": "service_date",
+          "Amount": "amount"
+        }
+      }
+    },
+    "joins": []
+  },
+  "stage": {
+    "existingCustomers": [],
+    "counts": {
+      "customers": {
+        "new": 5,
+        "merged": 0,
+        "possibleDuplicates": 0,
+        "needsReview": 0
+      },
+      "bookings": {
+        "new": 5,
+        "needsReview": 0
+      },
+      "invoices": {
+        "paid": 0,
+        "open": 0,
+        "needsReview": 0
+      },
+      "plans": {
+        "drafts": 0,
+        "needsReview": 0
+      },
+      "skipped": {}
+    },
+    "flags": {},
+    "paidRevenueByYear": [
+      {
+        "year": 2024,
+        "cents": 18000
+      },
+      {
+        "year": 2025,
+        "cents": 21000
+      }
+    ],
+    "openBalanceCents": 0,
+    "dateRange": {
+      "from": "2024-11-28",
+      "to": "2025-03-04"
+    },
+    "newServices": [],
+    "customers": {
+      "Emma Diaz": {
+        "phone": null,
+        "email": "emma.diaz@example.com"
+      }
+    },
+    "invoiceNumbers": [],
+    "services": [
+      "Lawn mowing",
+      "Leaf removal",
+      "Mulch install",
+      "Pressure washing",
+      "Window cleaning",
+      "Aeration"
+    ],
+    "today": "2026-11-26"
+  }
+}

@@ -1,0 +1,63 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# Dependencies
+/node_modules
+/.pnp
+.pnp.js
+.yarn/install-state.gz
+
+# Testing
+/coverage
+
+# Next.js
+/.next/
+/out/
+
+# Production
+/build
+
+# Misc
+.DS_Store
+*.pem
+
+# Debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment variable files — never commit secrets
+.env
+.env*.local
+.env.local
+
+# Vercel
+.vercel
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# Prisma generated client (regenerated on install)
+/src/generated/
+
+# Editor
+.idea/
+*.swp
+*.swo
+
+# Marketing / landing pages (local only, not deployed)
+
+# Eval results (generated, not committed)
+/eval-results/
+
+# Local embedded Postgres leftovers (runtime uses os.tmpdir by default)
+/data/db/
+/.qa-postgres/
+evals/reports/
+
+# Generated Prisma client for the records schema
+/src/records/db/client/
+*.tsbuildinfo
+
+# Private deny-list for scripts/leak-scan.mjs
+.leak-denylist

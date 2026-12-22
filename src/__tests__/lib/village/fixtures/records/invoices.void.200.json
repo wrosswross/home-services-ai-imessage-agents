@@ -1,0 +1,39 @@
+{
+  "contractVersion": 1,
+  "ok": true,
+  "voided": true,
+  "reason": "Duplicate of VLG-0032",
+  "invoice": {
+    "id": "99999999-9999-4999-8999-000000000031",
+    "providerProfileId": "11111111-1111-4111-8111-111111111111",
+    "invoiceNumber": "VLG-0031",
+    "status": "cancelled",
+    "subtotalCents": 25000,
+    "serviceFeeCents": 0,
+    "totalCents": 25000,
+    "tipCents": 0,
+    "paymentSource": "unknown",
+    "customerId": "55555555-5555-4555-8555-555555555555",
+    "customerName": "Georgia Whitfield",
+    "bookingId": null,
+    "token": "tok31",
+    "notes": null,
+    "dueAt": null,
+    "createdAt": "2026-11-11T16:00:00.000Z",
+    "sentAt": null,
+    "paidAt": null,
+    "stripeCheckoutSessionId": null,
+    "lineItems": [
+      {
+        "type": "service",
+        "referenceId": "66666666-6666-4666-8666-666666666666",
+        "name": "Moving Help",
+        "unitPriceCents": 25000,
+        "quantity": 1,
+        "lineTotalCents": 25000
+      }
+    ],
+    "publicPath": "/invoices/tok31"
+  },
+  "customerNotified": null
+}

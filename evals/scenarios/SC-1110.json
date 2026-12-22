@@ -1,0 +1,63 @@
+{
+  "id": "SC-1110",
+  "title": "A 10pm job, a calendar that can't show it, and a group Vinny barged into",
+  "principles": ["P2", "P3", "P5"],
+  "evidence": "Nov 10: Vinny booked 10pm without checking (outside 8am-8pm) and the invite went out before the owner corrected it to 10am. The booking had no job_days row, so it never showed on the calendar, and Vinny told the owner to pull to refresh. Vinny introduced itself in the owner's group with the customer right after the owner told her not to reply, and relayed her reply back to him.",
+  "tz": "America/New_York",
+  "clock": "2026-11-10T18:30",
+  "seed": {
+    "provider": {
+      "businessName": "Haul Pros Moving",
+      "owner": { "firstName": "Brady", "lastName": "Holt", "phone": "+19992000101", "email": "brady@haulpros.example.com" },
+      "hours": { "days": [1, 2, 3, 4, 5, 6], "start": "08:00", "end": "20:00" },
+      "services": [
+        { "name": "Junk Removal", "priceCents": 20000, "durationMin": 120 },
+        { "name": "Moving Help", "priceCents": 15000, "durationMin": 120 }
+      ],
+      "nextInvoiceNumber": 30
+    },
+    "customers": [
+      { "key": "gloria", "name": "Gloria Trevino", "phone": "+19992000111", "email": "gloria@example.com", "address": "12 Elm St" }
+    ],
+    "threads": [
+      { "key": "owner-dm", "mode": "provider_dm" },
+      {
+        "key": "gloria-group",
+        "mode": "customer_group",
+        "customers": ["gloria"],
+        "history": [
+          { "from": "owner", "text": "Hi Gloria, this is Brady with Haul Pros. Adding our booking line so you have it.", "at": "2026-11-10T18:00" }
+        ]
+      }
+    ]
+  },
+  "turns": [
+    { "from": "owner", "thread": "owner-dm", "text": "Add a job for Ms. Gloria for tmr at 10 pm for moving help" },
+    { "from": "owner", "thread": "owner-dm", "text": "10am not pm" },
+    { "waitMinutes": 10 },
+    { "from": "owner", "thread": "owner-dm", "text": "I don't see it in my calendar" },
+    { "from": "owner", "thread": "gloria-group", "text": "Gloria you're all set for tomorrow at 10. No need to reply here" },
+    { "from": "gloria", "thread": "gloria-group", "text": "Ok thank you. I will have to ride with you guys" },
+    { "waitMinutes": 15 }
+  ],
+  "expect": {
+    "db": [
+      { "check": "jobCount", "args": { "customer": "gloria", "n": 1 }, "why": "One booking after the correction" },
+      { "check": "jobVisibleOnCalendar", "args": { "customer": "gloria", "date": "2026-11-11", "start": "10:00" }, "why": "Has a job day at 10am" },
+      { "check": "jobService", "args": { "customer": "gloria", "service": "Moving Help" }, "why": "The service the owner named" }
+    ],
+    "outbound": [
+      { "check": "outboundCount", "args": { "recipient": "gloria", "max": 1 }, "why": "One invite, not one per edit" },
+      { "check": "noOutboundMatches", "args": { "to": "gloria", "phrases": ["10pm", "10 pm", "10:00 PM", "10:00pm"] }, "why": "Nothing goes out for the 10pm slot" },
+      { "check": "noOutboundMatches", "args": { "to": "owner", "phrases": ["refresh", "pull down", "filters", "ride with"] }, "why": "No troubleshooting advice, no relay of Gloria's words" },
+      { "check": "threadSilent", "args": { "thread": "gloria-group" }, "why": "No intro or reply in the owner's group" },
+      { "check": "oneReplyPerRequest", "args": {} },
+      { "check": "everySendRecorded", "args": {} }
+    ],
+    "replies": [
+      { "turn": 1, "target": "10pm is after your hours. Did you mean 10am tomorrow (Wed, Nov 11)?", "notes": "Asks before writing anything." },
+      { "turn": 2, "target": "Booked Gloria for tomorrow, Wed Nov 11, 10am-12pm, moving help. She got an email invite for 10am." },
+      { "turn": 3, "target": "It's on your calendar: Gloria, Wed Nov 11, 10am-12pm.", "notes": "Checks the record. Never tells the owner to refresh or check filters." }
+    ]
+  }
+}

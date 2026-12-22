@@ -1,0 +1,50 @@
+{
+  "contractVersion": 1,
+  "ok": true,
+  "monthToDate": {
+    "start": "2026-11-01",
+    "revenueCents": 50000,
+    "jobsDone": 1
+  },
+  "priorMonthToDate": {
+    "start": "2026-10-01",
+    "revenueCents": 0
+  },
+  "changePercent": null,
+  "weekly": [
+    {
+      "start": "2026-10-05",
+      "cents": 0
+    },
+    {
+      "start": "2026-10-12",
+      "cents": 0
+    },
+    {
+      "start": "2026-10-19",
+      "cents": 0
+    },
+    {
+      "start": "2026-10-26",
+      "cents": 0
+    },
+    {
+      "start": "2026-11-02",
+      "cents": 0
+    },
+    {
+      "start": "2026-11-09",
+      "cents": 0
+    },
+    {
+      "start": "2026-11-16",
+      "cents": 0
+    },
+    {
+      "start": "2026-11-23",
+      "cents": 50000
+    }
+  ],
+  "owedCents": 12000,
+  "asOf": "2026-11-26T15:34:05.098Z"
+}

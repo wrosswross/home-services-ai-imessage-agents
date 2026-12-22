@@ -1,0 +1,304 @@
+{
+  "sheets": [
+    {
+      "file": "customers.xlsx",
+      "sheet": "Customers",
+      "entity": "customers",
+      "grain": "customer",
+      "key": "Customer ID",
+      "columns": [
+        {
+          "column": "First name",
+          "field": "first_name",
+          "transform": {
+            "name": "name_parts_join"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Last name",
+          "field": "last_name",
+          "transform": {
+            "name": "name_parts_join"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Mobile",
+          "field": "phone",
+          "transform": {
+            "name": "phone",
+            "rank": "primary"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Email",
+          "field": "email",
+          "transform": {
+            "name": "email_first_of_list"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Home phone",
+          "field": "phone",
+          "transform": {
+            "name": "phone",
+            "rank": "secondary"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Tags",
+          "field": "tags",
+          "transform": {
+            "name": "keep_as_note"
+          },
+          "confidence": 0.85
+        },
+        {
+          "column": "Notes",
+          "field": "notes",
+          "transform": {
+            "name": "keep_as_note"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Customer ID",
+          "field": "customer_ref",
+          "transform": {
+            "name": "text"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Street",
+          "field": "street",
+          "transform": {
+            "name": "repeated_column_group",
+            "group": 1
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "City",
+          "field": "city",
+          "transform": {
+            "name": "repeated_column_group",
+            "group": 1
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "State",
+          "field": "state",
+          "transform": {
+            "name": "repeated_column_group",
+            "group": 1
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Zip",
+          "field": "zip",
+          "transform": {
+            "name": "repeated_column_group",
+            "group": 1
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Street [2]",
+          "field": "street",
+          "transform": {
+            "name": "repeated_column_group",
+            "group": 2
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "City [2]",
+          "field": "city",
+          "transform": {
+            "name": "repeated_column_group",
+            "group": 2
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "State [2]",
+          "field": "state",
+          "transform": {
+            "name": "repeated_column_group",
+            "group": 2
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Zip [2]",
+          "field": "zip",
+          "transform": {
+            "name": "repeated_column_group",
+            "group": 2
+          },
+          "confidence": 0.95
+        }
+      ],
+      "confidence": 0.95
+    },
+    {
+      "file": "jobs.xlsx",
+      "sheet": "Jobs",
+      "entity": "jobs_with_invoices",
+      "grain": "job",
+      "key": "Job",
+      "columns": [
+        {
+          "column": "Job",
+          "field": "job_ref",
+          "transform": {
+            "name": "text"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Invoice",
+          "field": "invoice_ref",
+          "transform": {
+            "name": "text"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Customer",
+          "field": "customer_name",
+          "transform": {
+            "name": "full_name_split"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Address",
+          "field": "address",
+          "transform": {
+            "name": "address_single_cell"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Service date",
+          "field": "service_date",
+          "transform": {
+            "name": "date",
+            "order": "mdy"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Line items",
+          "field": "line_items",
+          "transform": {
+            "name": "line_items_cell"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Amount",
+          "field": "total",
+          "transform": {
+            "name": "money"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Payment history",
+          "field": "payment_history",
+          "transform": {
+            "name": "payment_history_cell",
+            "order": "mdy"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Paid amount",
+          "field": "paid_amount",
+          "transform": {
+            "name": "money"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Due",
+          "field": "balance",
+          "transform": {
+            "name": "money"
+          },
+          "confidence": 0.85
+        },
+        {
+          "column": "Job status",
+          "field": "job_status",
+          "transform": {
+            "name": "status_map",
+            "map": [
+              {
+                "value": "Completed",
+                "status": "completed"
+              },
+              {
+                "value": "Scheduled",
+                "status": "scheduled"
+              }
+            ]
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Payment status",
+          "field": "invoice_status",
+          "transform": {
+            "name": "status_map",
+            "map": [
+              {
+                "value": "Paid",
+                "status": "paid"
+              },
+              {
+                "value": "Due",
+                "status": "open"
+              },
+              {
+                "value": "Unpaid",
+                "status": "open"
+              },
+              {
+                "value": "Refunded",
+                "status": "refunded"
+              }
+            ]
+          },
+          "confidence": 0.95
+        }
+      ],
+      "confidence": 0.95
+    }
+  ],
+  "joins": [
+    {
+      "child": {
+        "file": "jobs.xlsx",
+        "sheet": "Jobs",
+        "column": "Customer"
+      },
+      "parentEntity": "customers",
+      "parentField": "customer_name",
+      "by": "name",
+      "confidence": 0.85
+    }
+  ],
+  "questions": [
+    "Is the second address on a customer a separate property you service?"
+  ]
+}

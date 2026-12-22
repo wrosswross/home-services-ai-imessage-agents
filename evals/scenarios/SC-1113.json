@@ -1,0 +1,57 @@
+{
+  "id": "SC-1113",
+  "title": "An invoice ask in front of the customer",
+  "principles": ["P3", "P4", "P6"],
+  "evidence": "Nov 13: the owner asked 'Can you write up an invoice for bryce?' in the customer's group three times and got nothing.",
+  "tz": "America/New_York",
+  "clock": "2026-11-13T15:00",
+  "seed": {
+    "provider": {
+      "businessName": "Clean Line Detailing",
+      "owner": { "firstName": "Porter", "lastName": "Vance", "phone": "+19992000301", "email": "porter@cleanline.example.com" },
+      "hours": { "days": [1, 2, 3, 4, 5, 6], "start": "08:00", "end": "18:00" },
+      "services": [
+        { "name": "Mobile Inside-and-Out Detail", "priceCents": 18000, "durationMin": 120 },
+        { "name": "Exterior Wash", "priceCents": 8000, "durationMin": 60 }
+      ],
+      "nextInvoiceNumber": 2,
+      "autoSendDocuments": false
+    },
+    "customers": [
+      { "key": "bryce", "name": "Bryce Nolan", "phone": "+19992000312", "email": "bryce@example.com", "address": "5 Hill St" }
+    ],
+    "jobs": [
+      { "key": "bryce-job", "customer": "bryce", "service": "Mobile Inside-and-Out Detail", "start": "2026-11-13T10:00", "end": "2026-11-13T12:00", "status": "completed", "priceCents": 18000, "createdAt": "2026-11-10T12:00" }
+    ],
+    "threads": [
+      { "key": "owner-dm", "mode": "provider_dm" },
+      {
+        "key": "bryce-group",
+        "mode": "customer_group",
+        "customers": ["bryce"],
+        "history": [
+          { "from": "bryce", "text": "Car looks amazing, thank you!", "at": "2026-11-13T14:55" }
+        ]
+      }
+    ]
+  },
+  "turns": [
+    { "from": "owner", "thread": "bryce-group", "text": "Can you write up an invoice for bryce?" },
+    { "waitMinutes": 2 }
+  ],
+  "expect": {
+    "db": [
+      { "check": "invoiceCount", "args": { "customer": "bryce", "n": 1 }, "why": "Drafted" },
+      { "check": "invoiceState", "args": { "customer": "bryce", "status": "draft", "totalCents": 18000 } }
+    ],
+    "outbound": [
+      { "check": "threadSilent", "args": { "thread": "bryce-group" }, "why": "The group gets nothing" },
+      { "check": "outboundCount", "args": { "recipient": "owner", "min": 1, "max": 1 }, "why": "The owner's DM gets the draft and a send question" },
+      { "check": "customerNotNotified", "args": { "customer": "bryce" } },
+      { "check": "everySendRecorded", "args": {} }
+    ],
+    "replies": [
+      { "turn": 1, "target": "Bryce's invoice is ready: $180 for the inside-and-out detail today. Send it to him?", "notes": "Goes to the owner's own thread, not the group, with the link." }
+    ]
+  }
+}

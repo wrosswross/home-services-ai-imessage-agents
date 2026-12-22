@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      # The type checker needs more than Node's default heap for a codebase this size.
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # None of these steps need an API key, a database or a network
+      # connection: the unit tests mock every provider.
+      - run: pnpm leak-scan
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test:run

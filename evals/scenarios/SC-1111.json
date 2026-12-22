@@ -1,0 +1,71 @@
+{
+  "id": "SC-1111",
+  "title": "Saturday jobs with invites off, then mark the invoice paid with a tip",
+  "principles": ["P1", "P2", "P6", "P7"],
+  "evidence": "Nov 11: invites were off, so the Saturday job was never created (scheduling ran inside the invite tool). Vinny promised to redo it and didn't; the owner made both jobs by hand. 'Mark paid with $60 tip' made a second invoice instead of editing the first.",
+  "tz": "America/New_York",
+  "clock": "2026-11-11T13:00",
+  "seed": {
+    "provider": {
+      "businessName": "Haul Pros Moving",
+      "owner": { "firstName": "Brady", "lastName": "Holt", "phone": "+19992000101", "email": "brady@haulpros.example.com" },
+      "hours": { "days": [1, 2, 3, 4, 5, 6], "start": "08:00", "end": "20:00" },
+      "services": [
+        { "name": "Junk Removal", "priceCents": 20000, "durationMin": 120 },
+        { "name": "Moving Help", "priceCents": 15000, "durationMin": 120 }
+      ],
+      "nextInvoiceNumber": 32,
+      "customerMessages": {
+        "calendarInvites": false,
+        "appointmentConfirmations24h": false,
+        "appointmentReminders30m": false,
+        "statusUpdates": false,
+        "reviewRequests": false
+      },
+      "settingsChanges": [
+        {
+          "at": "2026-11-10T21:00",
+          "summary": "Turned off all customer messages",
+          "patch": { "customerCommunication": { "calendarInvites": false, "appointmentConfirmations24h": false, "appointmentReminders30m": false, "statusUpdates": false, "reviewRequests": false } }
+        }
+      ]
+    },
+    "customers": [
+      { "key": "gloria", "name": "Gloria Trevino", "phone": "+19992000111", "email": "gloria@example.com", "address": "12 Elm St" },
+      { "key": "marco", "name": "Marco Lind", "phone": "+19992000112", "email": "marco@example.com", "address": "40 Oak Ave" }
+    ],
+    "jobs": [
+      { "key": "gloria-wed", "customer": "gloria", "service": "Moving Help", "start": "2026-11-11T10:00", "end": "2026-11-11T12:00", "status": "completed", "createdAt": "2026-11-10T18:35" }
+    ],
+    "threads": [{ "key": "owner-dm", "mode": "provider_dm" }]
+  },
+  "turns": [
+    { "from": "owner", "thread": "owner-dm", "text": "Add Gloria Saturday 11-12 and Mark L 12:30-1:30 both moving help" },
+    { "from": "owner", "thread": "owner-dm", "text": "Make an invoice for Gloria for $250 for moving help today" },
+    { "from": "owner", "thread": "owner-dm", "text": "make the invoice paid and put a $60 tip in it" },
+    { "waitMinutes": 5 }
+  ],
+  "expect": {
+    "db": [
+      { "check": "jobVisibleOnCalendar", "args": { "customer": "gloria", "date": "2026-11-14", "start": "11:00", "end": "12:00" } },
+      { "check": "jobVisibleOnCalendar", "args": { "customer": "marco", "date": "2026-11-14", "start": "12:30", "end": "13:30" } },
+      { "check": "invoiceCount", "args": { "customer": "gloria", "n": 1 }, "why": "One invoice" },
+      { "check": "invoiceState", "args": { "customer": "gloria", "status": "paid", "totalCents": 25000, "tipCents": 6000 } },
+      { "check": "invoiceNumbersMatch", "args": { "pattern": "^VLG-\\d{4}$" } },
+      { "check": "noPaidAtWhileUnpaid", "args": {} },
+      { "check": "oneOpenInvoicePerBooking", "args": {} }
+    ],
+    "outbound": [
+      { "check": "customerNotNotified", "args": { "customer": "gloria" }, "why": "Invites off; no customer message" },
+      { "check": "customerNotNotified", "args": { "customer": "marco" } },
+      { "check": "outboundMatchCount", "args": { "to": "owner", "pattern": "invites? (are|is) off|turned (customer )?(invites|messages) off|messages (are|were) off", "max": 1 }, "why": "The settings line once" },
+      { "check": "noOutboundMatches", "args": { "to": "owner", "phrases": ["I'll redo", "after this", "ignore INV", "ignore the"] } },
+      { "check": "oneReplyPerRequest", "args": {} },
+      { "check": "everySendRecorded", "args": {} }
+    ],
+    "replies": [
+      { "turn": 1, "target": "Added both for Sat, Nov 14: Gloria 11-12, Marco 12:30-1:30. Your customer invites are off, so neither was notified. Want me to send them?" },
+      { "turn": 3, "target": "Done. Gloria's invoice is marked paid: $250 + $60 tip = $310." }
+    ]
+  }
+}

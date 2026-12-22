@@ -1,0 +1,12 @@
+{
+  "contractVersion": 1,
+  "ok": false,
+  "code": "needs_confirmation",
+  "error": "Check these details with the owner first",
+  "issues": [
+    {
+      "code": "night",
+      "message": "The start time is between 9pm and 6am."
+    }
+  ]
+}

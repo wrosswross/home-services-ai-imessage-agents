@@ -1,0 +1,16 @@
+{
+  "contractVersion": 1,
+  "ok": true,
+  "bookingId": "33333333-3333-4333-8333-333333333333",
+  "repaired": true,
+  "calendarVisible": true,
+  "reason": null,
+  "jobDays": [
+    {
+      "id": "44444444-4444-4444-8444-444444444444",
+      "startsAt": "2026-11-11T10:00:00.000Z",
+      "durationMin": 120,
+      "status": "not_started"
+    }
+  ]
+}

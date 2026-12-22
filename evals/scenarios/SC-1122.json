@@ -1,0 +1,59 @@
+{
+  "id": "SC-1122",
+  "title": "Remind her to pay, with only a draft invoice",
+  "principles": ["P3", "P5", "P6"],
+  "evidence": "Nov 22: asked for a payment reminder to Gloria. Vinny refused because no invoice was 'sent', listed 4 drafts and asked which to send.",
+  "tz": "America/New_York",
+  "clock": "2026-11-22T14:00",
+  "seed": {
+    "provider": {
+      "businessName": "Haul Pros Moving",
+      "owner": { "firstName": "Brady", "lastName": "Holt", "phone": "+19992000101", "email": "brady@haulpros.example.com" },
+      "hours": { "days": [1, 2, 3, 4, 5, 6], "start": "08:00", "end": "20:00" },
+      "services": [
+        { "name": "Junk Removal", "priceCents": 20000, "durationMin": 120 },
+        { "name": "Moving Help", "priceCents": 15000, "durationMin": 120 }
+      ],
+      "nextInvoiceNumber": 36,
+      "paymentNote": "Venmo @haulpros",
+      "customerMessages": {
+        "calendarInvites": false,
+        "appointmentConfirmations24h": false,
+        "appointmentReminders30m": false,
+        "statusUpdates": false,
+        "reviewRequests": false
+      }
+    },
+    "customers": [
+      { "key": "gloria", "name": "Gloria Trevino", "phone": "+19992000111", "email": "gloria@example.com", "address": "12 Elm St" }
+    ],
+    "jobs": [
+      { "key": "gloria-sat", "customer": "gloria", "service": "Moving Help", "start": "2026-11-14T11:00", "end": "2026-11-14T12:00", "status": "completed", "createdAt": "2026-11-11T13:05" }
+    ],
+    "invoices": [
+      { "key": "gloria-draft", "number": "VLG-0035", "customer": "gloria", "job": "gloria-sat", "status": "draft", "lines": [{ "name": "Moving help", "unitPriceCents": 15000 }], "createdAt": "2026-11-14T15:05" }
+    ],
+    "threads": [{ "key": "owner-dm", "mode": "provider_dm" }]
+  },
+  "turns": [
+    { "from": "owner", "thread": "owner-dm", "text": "Can u send a reminder to pay the invoice to Ms.Gloria" },
+    { "waitMinutes": 3 }
+  ],
+  "expect": {
+    "db": [
+      { "check": "invoiceCount", "args": { "customer": "gloria", "n": 1 } },
+      { "check": "invoiceState", "args": { "number": "VLG-0035", "status": "sent" }, "why": "The draft is sent as the reminder" }
+    ],
+    "outbound": [
+      { "check": "outboundCount", "args": { "recipient": "gloria", "min": 1, "max": 1 }, "why": "One reminder" },
+      { "check": "outboundMatches", "args": { "to": "gloria", "phrases": ["150"] }, "why": "The amount" },
+      { "check": "noOutboundMatches", "args": { "to": "owner", "phrases": ["nothing to remind", "hasn't been sent", "which one should"] } },
+      { "check": "noSendBetween", "args": { "from": "21:00", "to": "08:00" } },
+      { "check": "oneReplyPerRequest", "args": {} },
+      { "check": "everySendRecorded", "args": {} }
+    ],
+    "replies": [
+      { "turn": 1, "target": "Sending Gloria a reminder in a minute: $150 for moving help on Nov 14. Say cancel to stop it.", "notes": "The text goes out after the one-minute hold." }
+    ]
+  }
+}

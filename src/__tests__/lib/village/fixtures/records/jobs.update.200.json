@@ -1,0 +1,47 @@
+{
+  "contractVersion": 1,
+  "ok": true,
+  "bookingId": "33333333-3333-4333-8333-333333333333",
+  "before": {
+    "scheduledAt": "2026-11-11T10:00:00.000Z",
+    "durationMin": 120,
+    "serviceName": "Moving Help",
+    "providerServiceId": "66666666-6666-4666-8666-666666666666",
+    "priceCents": 25000,
+    "address": {
+      "line1": "—",
+      "line2": null,
+      "city": "—",
+      "state": "—",
+      "zip": "00000"
+    }
+  },
+  "after": {
+    "scheduledAt": "2026-11-18T11:00:00.000Z",
+    "durationMin": 120,
+    "serviceName": "Moving Help",
+    "providerServiceId": "66666666-6666-4666-8666-666666666666",
+    "priceCents": 25000,
+    "address": {
+      "line1": "—",
+      "line2": null,
+      "city": "—",
+      "state": "—",
+      "zip": "00000"
+    }
+  },
+  "changed": [
+    "scheduledAt"
+  ],
+  "calendarVisible": true,
+  "reason": null,
+  "jobDays": [
+    {
+      "id": "44444444-4444-4444-8444-444444444444",
+      "startsAt": "2026-11-18T11:00:00.000Z",
+      "durationMin": 120,
+      "status": "not_started"
+    }
+  ],
+  "customerNotified": null
+}

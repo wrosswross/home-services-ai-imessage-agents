@@ -1,0 +1,19 @@
+{
+  "contractVersion": 1,
+  "ok": false,
+  "code": "needs_choice",
+  "error": "This customer has an open invoice. Edit it, or send forceNew for a separate one",
+  "candidates": [
+    {
+      "id": "99999999-9999-4999-8999-000000000031",
+      "invoiceNumber": "VLG-0031",
+      "status": "draft",
+      "totalCents": 10000,
+      "bookingId": null,
+      "createdAt": "2026-10-26T15:00:00.000Z",
+      "serviceNames": [
+        "Moving Help"
+      ]
+    }
+  ]
+}

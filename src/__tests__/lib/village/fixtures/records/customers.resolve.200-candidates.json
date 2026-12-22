@@ -1,0 +1,21 @@
+{
+  "contractVersion": 1,
+  "ok": true,
+  "result": "candidates",
+  "candidates": [
+    {
+      "id": "c-georgia",
+      "name": "Georgia Whitfield",
+      "phone": "+15555550101",
+      "email": null,
+      "addressLine1": null
+    },
+    {
+      "id": "c-georgia-typo",
+      "name": "Georgia trujillo",
+      "phone": null,
+      "email": null,
+      "addressLine1": null
+    }
+  ]
+}

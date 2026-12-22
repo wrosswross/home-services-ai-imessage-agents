@@ -1,0 +1,14 @@
+{
+  "contractVersion": 1,
+  "ok": true,
+  "result": "match",
+  "matchedOn": "name",
+  "confidence": "close",
+  "customer": {
+    "id": "c-sandra",
+    "name": "Sandra Turley",
+    "phone": null,
+    "email": null,
+    "addressLine1": null
+  }
+}

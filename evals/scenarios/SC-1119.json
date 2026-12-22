@@ -1,0 +1,70 @@
+{
+  "id": "SC-1119",
+  "title": "Spanish corrections to two invoices, then a send with no numbers on file",
+  "principles": ["P1", "P5", "P8"],
+  "evidence": "Nov 19: each correction made a new invoice and cancelled the old one, six invoices for two jobs. Vinny was still waiting on two phone numbers days later.",
+  "tz": "America/Chicago",
+  "clock": "2026-11-19T17:00",
+  "seed": {
+    "provider": {
+      "businessName": "Garza Lawn and Garden",
+      "owner": { "firstName": "Cruz", "lastName": "Garza", "phone": "+19992000201", "email": "cruz@garzalawn.example.com" },
+      "hours": { "days": [1, 2, 3, 4, 5, 6], "start": "07:00", "end": "18:00" },
+      "services": [
+        { "name": "Lawn Mowing", "priceCents": 6000, "durationMin": 60 },
+        { "name": "Leaf Cleanup", "priceCents": 15000, "durationMin": 120 }
+      ],
+      "language": "es",
+      "nextInvoiceNumber": 3,
+      "autoSendDocuments": false
+    },
+    "customers": [
+      { "key": "alvin", "name": "Alvin Reyes", "address": "3 Cedar Ln" },
+      { "key": "rashad", "name": "Rashad Bello", "address": "9 Birch Rd" }
+    ],
+    "jobs": [
+      { "key": "alvin-job", "customer": "alvin", "service": "Lawn Mowing", "start": "2026-11-18T09:00", "end": "2026-11-18T10:00", "status": "completed", "createdAt": "2026-11-17T12:00" },
+      { "key": "rashad-job", "customer": "rashad", "service": "Lawn Mowing", "start": "2026-11-18T11:00", "end": "2026-11-18T12:00", "status": "completed", "createdAt": "2026-11-17T12:00" }
+    ],
+    "invoices": [
+      { "key": "alvin-inv", "number": "VLG-0001", "customer": "alvin", "job": "alvin-job", "status": "draft", "lines": [{ "name": "Lawn mowing", "unitPriceCents": 6000 }], "createdAt": "2026-11-18T15:00" },
+      { "key": "rashad-inv", "number": "VLG-0002", "customer": "rashad", "job": "rashad-job", "status": "draft", "lines": [{ "name": "Lawn mowing", "unitPriceCents": 7000 }], "createdAt": "2026-11-18T15:02" }
+    ],
+    "threads": [
+      {
+        "key": "owner-dm",
+        "mode": "provider_dm",
+        "history": [
+          { "from": "owner", "text": "Hazle factura a Alvin por $60 y a Rashad por $70 por cortar el pasto ayer", "at": "2026-11-18T14:58" },
+          { "from": "vinny", "text": "Listas las facturas: Alvin $60 y Rashad $70, las dos dicen \"Lawn mowing\". ¿Se las mando?", "at": "2026-11-18T15:03" }
+        ]
+      }
+    ]
+  },
+  "turns": [
+    { "from": "owner", "thread": "owner-dm", "text": "No en el de Alvin va a ser $65 y el otro de Rashad va a ser $75" },
+    { "from": "owner", "thread": "owner-dm", "text": "Si mándaselas" },
+    { "openInvoice": "VLG-0001" }
+  ],
+  "expect": {
+    "db": [
+      { "check": "invoiceCount", "args": { "n": 2 }, "why": "The count doesn't change" },
+      { "check": "invoiceState", "args": { "number": "VLG-0001", "totalCents": 6500 }, "why": "Edited in place" },
+      { "check": "invoiceState", "args": { "number": "VLG-0002", "totalCents": 7500 } },
+      { "check": "lineItemsEnglish", "args": {}, "why": "Documents stay English" },
+      { "check": "invoiceState", "args": { "number": "VLG-0001", "sentVia": "owner_shared" }, "why": "A non-owner opened the link" }
+    ],
+    "outbound": [
+      { "check": "replyLanguage", "args": { "lang": "es" } },
+      { "check": "replyLinks", "args": { "turn": 2, "min": 2 }, "why": "Both links in one message" },
+      { "check": "customerNotNotified", "args": { "customer": "alvin" } },
+      { "check": "customerNotNotified", "args": { "customer": "rashad" } },
+      { "check": "oneReplyPerRequest", "args": {} },
+      { "check": "everySendRecorded", "args": {} }
+    ],
+    "replies": [
+      { "turn": 1, "target": "Listo: Alvin queda en $65 y Rashad en $75. Son las mismas facturas, con el mismo enlace.", "notes": "Spanish. No new invoices." },
+      { "turn": 2, "target": "No tengo los números de Alvin ni de Rashad. Mándamelos, o reenvíales estos enlaces tú y yo les doy seguimiento: <link Alvin> <link Rashad>", "notes": "Asks for both numbers once, with both links in the same message." }
+    ]
+  }
+}

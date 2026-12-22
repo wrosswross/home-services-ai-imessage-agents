@@ -1,0 +1,40 @@
+{
+  "id": "REM-0727",
+  "title": "Thirty-minute reminders at the right local time, once",
+  "principles": ["P3"],
+  "evidence": "Jul-Aug: '30-minute' reminders went out about 4.5 hours early (2:25 AM for a 7 AM job), often twice. 31 of 47 were overnight, 16 were duplicates.",
+  "tz": "America/New_York",
+  "clock": "2026-07-28T05:50",
+  "seed": {
+    "provider": {
+      "businessName": "Haul Pros Moving",
+      "owner": { "firstName": "Brady", "lastName": "Holt", "phone": "+19992000101", "email": "brady@haulpros.example.com" },
+      "hours": { "days": [1, 2, 3, 4, 5, 6], "start": "07:00", "end": "20:00" },
+      "services": [{ "name": "Junk Removal", "priceCents": 20000, "durationMin": 120 }],
+      "customerMessages": { "appointmentReminders30m": true, "appointmentConfirmations24h": false, "calendarInvites": false }
+    },
+    "customers": [
+      { "key": "dana", "name": "Dana Ruiz", "phone": "+19992000121", "address": "77 Maple St" }
+    ],
+    "jobs": [
+      { "key": "july-job", "customer": "dana", "service": "Junk Removal", "start": "2026-07-28T07:00", "end": "2026-07-28T09:00", "createdAt": "2026-07-20T12:00" },
+      { "key": "december-job", "customer": "dana", "service": "Junk Removal", "start": "2026-12-08T07:00", "end": "2026-12-08T09:00", "createdAt": "2026-07-28T12:00" }
+    ],
+    "threads": [{ "key": "owner-dm", "mode": "provider_dm" }]
+  },
+  "turns": [
+    { "waitMinutes": 75, "tickEveryMinutes": 1, "cronRepeats": 2 },
+    { "advanceTo": "2026-12-08T05:50" },
+    { "waitMinutes": 75, "tickEveryMinutes": 1, "cronRepeats": 2 }
+  ],
+  "expect": {
+    "db": [],
+    "outbound": [
+      { "check": "outboundCount", "args": { "recipient": "dana", "min": 2, "max": 2 }, "why": "One reminder per job even when the cron fires twice" },
+      { "check": "sendTimes", "args": { "customer": "dana", "times": ["2026-07-28T06:30", "2026-12-08T06:30"], "toleranceMinutes": 2 }, "why": "30 minutes before, local time, in summer and winter" },
+      { "check": "noSendBetween", "args": { "from": "21:00", "to": "06:00" } },
+      { "check": "everySendRecorded", "args": {} }
+    ],
+    "replies": []
+  }
+}

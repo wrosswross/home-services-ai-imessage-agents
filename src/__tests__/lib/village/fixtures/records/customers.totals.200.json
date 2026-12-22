@@ -1,0 +1,13 @@
+{
+  "contractVersion": 1,
+  "ok": true,
+  "id": "33333333-3333-4333-8333-333333333333",
+  "customerId": "33333333-3333-4333-8333-333333333333",
+  "customerProfileId": "44444444-4444-4444-8444-444444444444",
+  "jobsCount": 19,
+  "doneJobsCount": 17,
+  "upcomingJobsCount": 2,
+  "lifetimeCents": 214000,
+  "owedCents": 24000,
+  "lastJobAt": "2026-11-12T14:00:00.000Z"
+}

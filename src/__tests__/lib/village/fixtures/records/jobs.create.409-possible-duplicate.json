@@ -1,0 +1,24 @@
+{
+  "contractVersion": 1,
+  "ok": false,
+  "code": "possible_duplicate",
+  "error": "This customer already has a job near that time",
+  "existing": {
+    "bookingId": "33333333-3333-4333-8333-333333333333",
+    "customerId": "55555555-5555-4555-8555-555555555555",
+    "customerName": "Georgia Whitfield",
+    "status": "accepted",
+    "scheduledAt": "2026-11-11T11:00:00.000Z",
+    "durationMin": 120,
+    "serviceName": "Moving Help",
+    "providerServiceId": "66666666-6666-4666-8666-666666666666",
+    "priceCents": 25000,
+    "address": {
+      "line1": "—",
+      "line2": null,
+      "city": "—",
+      "state": "—",
+      "zip": "00000"
+    }
+  }
+}

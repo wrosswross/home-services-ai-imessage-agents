@@ -1,0 +1,17 @@
+{
+  "contractVersion": 1,
+  "ok": true,
+  "deleted": true,
+  "expense": {
+    "id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+    "bookingId": null,
+    "name": "Gas",
+    "amountCents": 4000,
+    "category": "fuel",
+    "customCategory": null,
+    "source": "manual",
+    "notes": null,
+    "expenseDate": "2026-11-22",
+    "createdAt": "2026-11-22T18:00:00.000Z"
+  }
+}

@@ -1,0 +1,253 @@
+{
+  "description": "Excel exports. Customers carry two address groups whose headers are identical (Street, City, State, Zip twice). Jobs carry their invoice, line items and every payment in single cells, with no customer id.",
+  "files": {
+    "customers.xlsx": {
+      "route": "spreadsheet",
+      "format": "xlsx",
+      "sheets": [
+        {
+          "sheetName": "Customers",
+          "headerRow": 0,
+          "headerRowCount": 1,
+          "headers": [
+            "First name",
+            "Last name",
+            "Mobile",
+            "Email",
+            "Home phone",
+            "Tags",
+            "Notes",
+            "Customer ID",
+            "Street",
+            "City",
+            "State",
+            "Zip",
+            "Street [2]",
+            "City [2]",
+            "State [2]",
+            "Zip [2]"
+          ],
+          "rawHeaders": [
+            "First name",
+            "Last name",
+            "Mobile",
+            "Email",
+            "Home phone",
+            "Tags",
+            "Notes",
+            "Customer ID",
+            "Street",
+            "City",
+            "State",
+            "Zip",
+            "Street",
+            "City",
+            "State",
+            "Zip"
+          ],
+          "dataRowCount": 5,
+          "totalRows": [],
+          "mergedRanges": 0,
+          "columns": {
+            "Mobile": {
+              "minHits": {
+                "phone": 1
+              }
+            },
+            "Street [2]": {
+              "fillRate": 0.4
+            },
+            "Customer ID": {
+              "topShape": "a-dddd"
+            }
+          }
+        }
+      ]
+    },
+    "jobs.xlsx": {
+      "route": "spreadsheet",
+      "format": "xlsx",
+      "sheets": [
+        {
+          "sheetName": "Jobs",
+          "headerRow": 0,
+          "headerRowCount": 1,
+          "headers": [
+            "Job",
+            "Invoice",
+            "Customer",
+            "Address",
+            "Service date",
+            "Line items",
+            "Amount",
+            "Payment history",
+            "Paid amount",
+            "Due",
+            "Job status",
+            "Payment status"
+          ],
+          "dataRowCount": 6,
+          "totalRows": [],
+          "mergedRanges": 0,
+          "columns": {
+            "Service date": {
+              "topShape": "dddd-dd-dd",
+              "dateOrder": "none",
+              "minHits": {
+                "date": 1
+              },
+              "dateEvidence": {
+                "iso": 6,
+                "numeric": 0
+              }
+            },
+            "Payment history": {
+              "fillRate": 0.667,
+              "maxHits": {
+                "money": 0
+              }
+            },
+            "Payment status": {
+              "distinctValues": [
+                "Due",
+                "Paid",
+                "Refunded",
+                "Unpaid"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "plan": {
+    "note": "Answer key for the live eval (pnpm eval:import). A list means any of those fields is right.",
+    "sheets": {
+      "customers.xlsx#Customers": {
+        "entity": "customers",
+        "columns": {
+          "First name": "first_name",
+          "Last name": "last_name",
+          "Mobile": "phone",
+          "Email": "email",
+          "Home phone": "phone",
+          "Tags": [
+            "tags",
+            "notes"
+          ],
+          "Notes": "notes",
+          "Customer ID": [
+            "customer_ref",
+            "ignore"
+          ],
+          "Street": "street",
+          "City": "city",
+          "State": "state",
+          "Zip": "zip",
+          "Street [2]": "street",
+          "City [2]": "city",
+          "State [2]": "state",
+          "Zip [2]": "zip"
+        }
+      },
+      "jobs.xlsx#Jobs": {
+        "entity": "jobs_with_invoices",
+        "columns": {
+          "Job": "job_ref",
+          "Invoice": [
+            "invoice_ref"
+          ],
+          "Customer": "customer_name",
+          "Address": "address",
+          "Service date": "service_date",
+          "Line items": [
+            "line_items",
+            "service"
+          ],
+          "Amount": [
+            "total",
+            "amount"
+          ],
+          "Payment history": "payment_history",
+          "Paid amount": "paid_amount",
+          "Due": "balance",
+          "Job status": "job_status",
+          "Payment status": "invoice_status"
+        }
+      }
+    },
+    "joins": [
+      {
+        "child": "jobs.xlsx#Jobs",
+        "column": "Customer",
+        "by": "name"
+      }
+    ]
+  },
+  "stage": {
+    "existingCustomers": [],
+    "counts": {
+      "customers": {
+        "new": 5,
+        "merged": 0,
+        "possibleDuplicates": 0,
+        "needsReview": 0
+      },
+      "bookings": {
+        "new": 5,
+        "needsReview": 0
+      },
+      "invoices": {
+        "paid": 3,
+        "open": 1,
+        "needsReview": 1
+      },
+      "plans": {
+        "drafts": 0,
+        "needsReview": 0
+      },
+      "skipped": {
+        "not_completed": 1
+      }
+    },
+    "flags": {
+      "refunded_invoice": 1
+    },
+    "paidRevenueByYear": [
+      {
+        "year": 2025,
+        "cents": 165000
+      }
+    ],
+    "openBalanceCents": 26000,
+    "dateRange": {
+      "from": "2025-03-14",
+      "to": "2025-07-19"
+    },
+    "newServices": [],
+    "customers": {
+      "Bill Novak": {
+        "notesInclude": [
+          "Other property: 3 Shoreline Dr, Lake Oconee, GA 31024",
+          "Lake house too"
+        ]
+      }
+    },
+    "invoiceNumbers": [
+      "IMP-INV-9001",
+      "IMP-INV-9002",
+      "IMP-INV-9003",
+      "IMP-INV-9004",
+      "IMP-INV-9005"
+    ],
+    "services": [
+      "Lawn mowing",
+      "Leaf removal",
+      "Mulch install",
+      "Pressure washing",
+      "Window cleaning",
+      "Aeration"
+    ],
+    "today": "2026-11-26"
+  }
+}

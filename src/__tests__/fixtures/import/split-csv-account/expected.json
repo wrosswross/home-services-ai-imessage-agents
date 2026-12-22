@@ -1,0 +1,459 @@
+{
+  "description": "A whole account as CSVs. Customers arrive split across two files (one client repeats with a second property), visits join to customers by email or name (never an id), invoices list several job numbers in one cell, recurring jobs give their frequency as text.",
+  "files": {
+    "customers-1.csv": {
+      "route": "spreadsheet",
+      "format": "csv",
+      "sheets": [
+        {
+          "sheetName": "Sheet1",
+          "headerRow": 0,
+          "headerRowCount": 1,
+          "headers": [
+            "Client name",
+            "Company",
+            "Main phone",
+            "Mobile phone",
+            "Emails",
+            "Street",
+            "City",
+            "State",
+            "Zip",
+            "Tags",
+            "Notes"
+          ],
+          "dataRowCount": 6,
+          "totalRows": [],
+          "mergedRanges": 0,
+          "columns": {
+            "Main phone": {
+              "minHits": {
+                "phone": 1
+              },
+              "maxHits": {
+                "money": 0
+              }
+            },
+            "Mobile phone": {
+              "minHits": {
+                "phone": 1
+              }
+            },
+            "Emails": {
+              "minHits": {
+                "email": 1
+              }
+            },
+            "Zip": {
+              "topShape": "ddddd",
+              "maxHits": {
+                "date": 0,
+                "phone": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "customers-2.csv": {
+      "route": "spreadsheet",
+      "format": "csv",
+      "sheets": [
+        {
+          "sheetName": "Sheet1",
+          "headerRow": 0,
+          "headerRowCount": 1,
+          "headers": [
+            "Client name",
+            "Company",
+            "Main phone",
+            "Mobile phone",
+            "Emails",
+            "Street",
+            "City",
+            "State",
+            "Zip",
+            "Tags",
+            "Notes"
+          ],
+          "dataRowCount": 4,
+          "totalRows": [],
+          "mergedRanges": 0,
+          "columns": {
+            "Company": {
+              "fillRate": 0
+            }
+          }
+        }
+      ]
+    },
+    "visits.csv": {
+      "route": "spreadsheet",
+      "format": "csv",
+      "sheets": [
+        {
+          "sheetName": "Sheet1",
+          "headerRow": 0,
+          "headerRowCount": 1,
+          "headers": [
+            "Job #",
+            "Visit date",
+            "Client",
+            "Client email",
+            "Client phone",
+            "Service address",
+            "Visit title",
+            "Line items",
+            "Amount",
+            "Completed"
+          ],
+          "dataRowCount": 10,
+          "totalRows": [],
+          "mergedRanges": 0,
+          "columns": {
+            "Visit date": {
+              "dateOrder": "mdy",
+              "topShape": "dd/dd/dddd",
+              "minHits": {
+                "date": 1
+              }
+            },
+            "Amount": {
+              "minHits": {
+                "money": 1
+              },
+              "topShape": "$dd.dd"
+            },
+            "Completed": {
+              "minHits": {
+                "bool": 1
+              },
+              "distinctValues": [
+                "No",
+                "Yes"
+              ]
+            },
+            "Client email": {
+              "fillRate": 0.7,
+              "minHits": {
+                "email": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "invoices.csv": {
+      "route": "spreadsheet",
+      "format": "csv",
+      "sheets": [
+        {
+          "sheetName": "Sheet1",
+          "headerRow": 0,
+          "headerRowCount": 1,
+          "headers": [
+            "Invoice #",
+            "Client",
+            "Issued",
+            "Due",
+            "Paid on",
+            "Job numbers",
+            "Status",
+            "Total",
+            "Balance"
+          ],
+          "dataRowCount": 7,
+          "totalRows": [],
+          "mergedRanges": 0,
+          "columns": {
+            "Issued": {
+              "dateOrder": "mdy"
+            },
+            "Paid on": {
+              "dateOrder": "mdy",
+              "fillRate": 0.571
+            },
+            "Job numbers": {
+              "topShape": "dddd",
+              "shapesInclude": [
+                "dddd, dddd"
+              ]
+            },
+            "Status": {
+              "distinctValues": [
+                "Overdue",
+                "Paid",
+                "Unpaid",
+                "Void"
+              ]
+            },
+            "Total": {
+              "minHits": {
+                "money": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "recurring.csv": {
+      "route": "spreadsheet",
+      "format": "csv",
+      "sheets": [
+        {
+          "sheetName": "Sheet1",
+          "headerRow": 0,
+          "headerRowCount": 1,
+          "headers": [
+            "Job #",
+            "Client",
+            "Property",
+            "Frequency",
+            "Price per visit",
+            "Start date",
+            "End date"
+          ],
+          "dataRowCount": 5,
+          "totalRows": [],
+          "mergedRanges": 0,
+          "columns": {
+            "Frequency": {
+              "maxHits": {
+                "money": 0,
+                "date": 0
+              }
+            },
+            "Start date": {
+              "dateOrder": "mdy"
+            },
+            "End date": {
+              "fillRate": 0.2
+            }
+          }
+        }
+      ]
+    }
+  },
+  "plan": {
+    "note": "Answer key for the live eval (pnpm eval:import). A list means any of those fields is right.",
+    "sheets": {
+      "customers-1.csv#Sheet1": {
+        "entity": "customers",
+        "columns": {
+          "Client name": "customer_name",
+          "Company": [
+            "company",
+            "notes"
+          ],
+          "Main phone": [
+            "phone"
+          ],
+          "Mobile phone": "phone",
+          "Emails": "email",
+          "Street": "street",
+          "City": "city",
+          "State": "state",
+          "Zip": "zip",
+          "Tags": [
+            "tags",
+            "notes"
+          ],
+          "Notes": "notes"
+        }
+      },
+      "customers-2.csv#Sheet1": {
+        "entity": "customers",
+        "columns": {
+          "Client name": "customer_name",
+          "Company": [
+            "company",
+            "notes"
+          ],
+          "Main phone": [
+            "phone"
+          ],
+          "Mobile phone": "phone",
+          "Emails": "email",
+          "Street": "street",
+          "City": "city",
+          "State": "state",
+          "Zip": "zip",
+          "Tags": [
+            "tags",
+            "notes"
+          ],
+          "Notes": "notes"
+        }
+      },
+      "visits.csv#Sheet1": {
+        "entity": "visits",
+        "columns": {
+          "Job #": "job_ref",
+          "Visit date": "service_date",
+          "Client": "customer_name",
+          "Client email": "email",
+          "Client phone": "phone",
+          "Service address": "address",
+          "Visit title": [
+            "service"
+          ],
+          "Line items": [
+            "line_items",
+            "service"
+          ],
+          "Amount": "amount",
+          "Completed": "completed"
+        }
+      },
+      "invoices.csv#Sheet1": {
+        "entity": "invoices",
+        "columns": {
+          "Invoice #": "invoice_ref",
+          "Client": "customer_name",
+          "Issued": "issued_date",
+          "Due": "due_date",
+          "Paid on": "paid_date",
+          "Job numbers": "job_refs",
+          "Status": "invoice_status",
+          "Total": "total",
+          "Balance": "balance"
+        }
+      },
+      "recurring.csv#Sheet1": {
+        "entity": "recurring_jobs",
+        "columns": {
+          "Job #": [
+            "job_ref",
+            "ignore"
+          ],
+          "Client": "customer_name",
+          "Property": "address",
+          "Frequency": "frequency",
+          "Price per visit": "price",
+          "Start date": "start_date",
+          "End date": "end_date"
+        }
+      }
+    },
+    "joins": [
+      {
+        "child": "visits.csv#Sheet1",
+        "column": "Client email",
+        "by": "email"
+      },
+      {
+        "child": "visits.csv#Sheet1",
+        "column": "Client phone",
+        "by": "phone"
+      },
+      {
+        "child": "visits.csv#Sheet1",
+        "column": "Client",
+        "by": "name"
+      },
+      {
+        "child": "invoices.csv#Sheet1",
+        "column": "Job numbers",
+        "by": "job_ref"
+      },
+      {
+        "child": "invoices.csv#Sheet1",
+        "column": "Client",
+        "by": "name"
+      },
+      {
+        "child": "recurring.csv#Sheet1",
+        "column": "Client",
+        "by": "name"
+      }
+    ]
+  },
+  "stage": {
+    "existingCustomers": [
+      {
+        "id": "00000000-0000-4000-8000-00000000e001",
+        "name": "Grace Kim",
+        "phone": null,
+        "email": "gracekim@example.com"
+      },
+      {
+        "id": "00000000-0000-4000-8000-00000000e002",
+        "name": "Owen Fitzgerald",
+        "phone": "+16785550999",
+        "email": null
+      }
+    ],
+    "counts": {
+      "customers": {
+        "new": 8,
+        "merged": 1,
+        "possibleDuplicates": 1,
+        "needsReview": 1
+      },
+      "bookings": {
+        "new": 9,
+        "needsReview": 1
+      },
+      "invoices": {
+        "paid": 4,
+        "open": 2,
+        "needsReview": 0
+      },
+      "plans": {
+        "drafts": 5,
+        "needsReview": 0
+      },
+      "skipped": {
+        "not_completed": 1,
+        "void_invoice": 1
+      }
+    },
+    "flags": {
+      "possible_duplicate": 1,
+      "low_confidence": 1
+    },
+    "paidRevenueByYear": [
+      {
+        "year": 2025,
+        "cents": 57000
+      }
+    ],
+    "openBalanceCents": 63000,
+    "dateRange": {
+      "from": "2025-03-14",
+      "to": "2025-07-23"
+    },
+    "newServices": [],
+    "customers": {
+      "Dana Brooks": {
+        "phone": "+14045550102",
+        "notesInclude": [
+          "Other property: 5 Lakeview Ter, Brookhaven, GA 30319",
+          "Other phone: +14045550101"
+        ]
+      },
+      "Marcus Lee": {
+        "notesInclude": [
+          "Other email: marcus.lee@work.example.com"
+        ]
+      }
+    },
+    "invoiceNumbers": [
+      "IMP-501",
+      "IMP-502",
+      "IMP-503",
+      "IMP-504",
+      "IMP-505",
+      "IMP-506"
+    ],
+    "services": [
+      "Lawn mowing",
+      "Leaf removal",
+      "Mulch install",
+      "Pressure washing",
+      "Window cleaning",
+      "Aeration"
+    ],
+    "today": "2026-11-26"
+  }
+}

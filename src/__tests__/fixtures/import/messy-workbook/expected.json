@@ -1,0 +1,212 @@
+{
+  "description": "A homemade workbook. 2024: title rows over a row-4 header, a merged title, a customer name merged over two rows, Excel dates, a text date, a short slash date and an unformatted serial in one column, (45.00), 45 cash, John & Mary Smith with two phones in one cell, a gate code in notes, and a Total row. 2025: a two-row header with merged group labels and a Grand total row; the Smiths and Rita Gomez repeat from 2024. Notes: free text with no table.",
+  "files": {
+    "book.xlsx": {
+      "route": "spreadsheet",
+      "format": "xlsx",
+      "sheets": [
+        {
+          "sheetName": "2024",
+          "headerRow": 3,
+          "headerRowCount": 1,
+          "headers": [
+            "Customer",
+            "Phone",
+            "Address",
+            "Service",
+            "Date",
+            "Amount",
+            "Notes"
+          ],
+          "dataRowCount": 6,
+          "totalRows": [
+            10
+          ],
+          "mergedRanges": 2,
+          "columns": {
+            "Customer": {
+              "fillRate": 1,
+              "distinctValues": [
+                "John & Mary Smith",
+                "Kevin O'Brien",
+                "Rita Gomez"
+              ]
+            },
+            "Phone": {
+              "minHits": {
+                "phone": 1
+              }
+            },
+            "Date": {
+              "dateOrder": "ambiguous",
+              "minHits": {
+                "date": 1
+              },
+              "dateEvidence": {
+                "iso": 3,
+                "numeric": 1,
+                "named": 1,
+                "serial": 1
+              }
+            },
+            "Amount": {
+              "minHits": {
+                "money": 1
+              }
+            }
+          }
+        },
+        {
+          "sheetName": "2025",
+          "headerRow": 3,
+          "headerRowCount": 2,
+          "headers": [
+            "Client Name",
+            "Client Phone",
+            "Visit Date",
+            "Visit Service",
+            "Visit Amount",
+            "Notes"
+          ],
+          "dataRowCount": 4,
+          "totalRows": [
+            8
+          ],
+          "mergedRanges": 4,
+          "columns": {
+            "Visit Date": {
+              "dateOrder": "mdy",
+              "topShape": "d/dd/dd"
+            },
+            "Visit Amount": {
+              "minHits": {
+                "money": 1
+              }
+            }
+          }
+        },
+        {
+          "sheetName": "Notes",
+          "headerRow": null,
+          "headers": [],
+          "dataRowCount": 0,
+          "totalRows": [],
+          "mergedRanges": 0,
+          "columns": {}
+        }
+      ]
+    }
+  },
+  "plan": {
+    "note": "Answer key for the live eval (pnpm eval:import). A list means any of those fields is right.",
+    "sheets": {
+      "book.xlsx#2024": {
+        "entity": "visits",
+        "columns": {
+          "Customer": "customer_name",
+          "Phone": "phone",
+          "Address": "address",
+          "Service": "service",
+          "Date": "service_date",
+          "Amount": "amount",
+          "Notes": "notes"
+        }
+      },
+      "book.xlsx#2025": {
+        "entity": "visits",
+        "columns": {
+          "Client Name": "customer_name",
+          "Client Phone": "phone",
+          "Visit Date": "service_date",
+          "Visit Service": "service",
+          "Visit Amount": "amount",
+          "Notes": "notes"
+        }
+      },
+      "book.xlsx#Notes": {
+        "entity": "ignore",
+        "columns": {}
+      }
+    },
+    "joins": []
+  },
+  "stage": {
+    "existingCustomers": [
+      {
+        "id": "00000000-0000-4000-8000-00000000e003",
+        "name": "Kevin OBrien",
+        "phone": "+14045550184",
+        "email": null
+      }
+    ],
+    "counts": {
+      "customers": {
+        "new": 3,
+        "merged": 1,
+        "possibleDuplicates": 0,
+        "needsReview": 0
+      },
+      "bookings": {
+        "new": 10,
+        "needsReview": 1
+      },
+      "invoices": {
+        "paid": 0,
+        "open": 0,
+        "needsReview": 0
+      },
+      "plans": {
+        "drafts": 0,
+        "needsReview": 0
+      },
+      "skipped": {}
+    },
+    "flags": {
+      "refund": 1,
+      "low_confidence": 1
+    },
+    "paidRevenueByYear": [
+      {
+        "year": 2024,
+        "cents": 29500
+      },
+      {
+        "year": 2025,
+        "cents": 49000
+      }
+    ],
+    "openBalanceCents": 0,
+    "dateRange": {
+      "from": "2024-03-03",
+      "to": "2025-06-30"
+    },
+    "newServices": [
+      "Hedge trimming"
+    ],
+    "customers": {
+      "John Smith": {
+        "phone": "+14045550161",
+        "notesInclude": [
+          "Gate code 4417, dog in back",
+          "Also on this account: Mary Smith",
+          "Other phone: +17705550162"
+        ]
+      },
+      "Rita Gomez": {
+        "notesInclude": [
+          "Refunded half"
+        ]
+      }
+    },
+    "invoiceNumbers": [],
+    "services": [
+      "Lawn mowing",
+      "Leaf removal",
+      "Mulch install",
+      "Pressure washing",
+      "Window cleaning",
+      "Aeration"
+    ],
+    "today": "2026-11-26"
+  }
+}

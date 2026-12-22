@@ -1,0 +1,4 @@
+{
+  "description": "A pasted list with no columns. Goes to the existing customer extractor (customers only in v1).",
+  "files": { "list.txt": { "route": "customer_extract", "kind": "text" } }
+}

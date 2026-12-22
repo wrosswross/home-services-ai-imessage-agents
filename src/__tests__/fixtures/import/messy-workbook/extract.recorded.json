@@ -1,0 +1,29 @@
+{
+  "service": {
+    "Mow": {
+      "service": "Lawn mowing",
+      "isNew": false,
+      "confidence": 0.95
+    },
+    "Aeration": {
+      "service": "Aeration",
+      "isNew": false,
+      "confidence": 0.95
+    },
+    "Refund (rain)": {
+      "service": "Lawn mowing",
+      "isNew": false,
+      "confidence": 0.4
+    },
+    "Hedges": {
+      "service": "Hedge trimming",
+      "isNew": true,
+      "confidence": 0.85
+    },
+    "Spring cleanup": {
+      "service": "Leaf removal",
+      "isNew": false,
+      "confidence": 0.75
+    }
+  }
+}

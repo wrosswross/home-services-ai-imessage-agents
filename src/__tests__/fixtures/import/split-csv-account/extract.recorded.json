@@ -1,0 +1,39 @@
+{
+  "service": {
+    "Weekly mow": {
+      "service": "Lawn mowing",
+      "isNew": false,
+      "confidence": 0.95
+    },
+    "Spring cleanup": {
+      "service": "Leaf removal",
+      "isNew": false,
+      "confidence": 0.75
+    },
+    "Biweekly mow": {
+      "service": "Lawn mowing",
+      "isNew": false,
+      "confidence": 0.95
+    },
+    "Mulch install": {
+      "service": "Mulch install",
+      "isNew": false,
+      "confidence": 0.95
+    },
+    "Monthly service": {
+      "service": "Lawn mowing",
+      "isNew": false,
+      "confidence": 0.6
+    },
+    "Commercial mow": {
+      "service": "Lawn mowing",
+      "isNew": false,
+      "confidence": 0.9
+    },
+    "Rental cleanup": {
+      "service": "Leaf removal",
+      "isNew": false,
+      "confidence": 0.8
+    }
+  }
+}

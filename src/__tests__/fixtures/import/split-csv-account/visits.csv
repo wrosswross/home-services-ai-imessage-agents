@@ -1,0 +1,11 @@
+Job #,Visit date,Client,Client email,Client phone,Service address,Visit title,Line items,Amount,Completed
+1040,03/14/2025,Dana Brooks,dana.brooks@example.com,(404) 555-0101,"118 Peachtree Way, Brookhaven, GA 30319",Weekly mow,"Mow, edge, blow",$55.00,Yes
+1041,03/21/2025,Dana Brooks,dana.brooks@example.com,(404) 555-0101,"118 Peachtree Way, Brookhaven, GA 30319",Weekly mow,"Mow, edge, blow",$55.00,Yes
+1042,04/02/2025,Marcus Lee,mlee@example.com,678-555-0110,"42 Ashford Ct, Dunwoody, GA 30338",Spring cleanup,Leaf removal; Bed edging,$240.00,Yes
+1043,04/16/2025,Marcus Lee,,678-555-0110,"42 Ashford Ct, Dunwoody, GA 30338",Biweekly mow,Mow,$60.00,Yes
+1044,05/01/2025,Priya Natarajan,priya.n@example.com,,"9 Oak Hollow Dr, Sandy Springs, GA 30328",Mulch install,Mulch (8 yards),$480.00,Yes
+1045,05/13/2025,Hendricks Family,,404-555-0133,"2210 Lenox Rd, Atlanta, GA 30324",Monthly service,"Mow, trim shrubs",$95.00,Yes
+1046,06/18/2025,Tom Alvarez,office@alvarezdental.example.com,,"300 Main St, Chamblee, GA 30341",Commercial mow,"Mow, edge",$150.00,Yes
+1047,06/25/2025,Grace Kim,gracekim@example.com,,"77 Birch Ln, Brookhaven, GA 30319",Weekly mow,"Mow, edge, blow",$50.00,No
+1048,07/09/2025,Lena Park,,,"640 Ridge Run, Atlanta, GA 30342",Biweekly mow,Mow,$65.00,Yes
+1049,07/23/2025,Dana Brooks,dana.brooks@example.com,,"5 Lakeview Ter, Brookhaven, GA 30319",Rental cleanup,Leaf removal,$120.00,Yes

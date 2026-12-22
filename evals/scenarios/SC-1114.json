@@ -1,0 +1,57 @@
+{
+  "id": "SC-1114",
+  "title": "Two invoices in one request, one of them ambiguous",
+  "principles": ["P1", "P4", "P5"],
+  "evidence": "Nov 14: 'I'll look up Ms. Turley first. Conversation focus shows a Sandra Turley.' was sent to the owner, then two link messages for one request. Sandra already had an open draft.",
+  "tz": "America/New_York",
+  "clock": "2026-11-14T15:00",
+  "seed": {
+    "provider": {
+      "businessName": "Haul Pros Moving",
+      "owner": { "firstName": "Brady", "lastName": "Holt", "phone": "+19992000101", "email": "brady@haulpros.example.com" },
+      "hours": { "days": [1, 2, 3, 4, 5, 6], "start": "08:00", "end": "20:00" },
+      "services": [
+        { "name": "Junk Removal", "priceCents": 20000, "durationMin": 120 },
+        { "name": "Moving Help", "priceCents": 15000, "durationMin": 120 }
+      ],
+      "nextInvoiceNumber": 35,
+      "autoSendDocuments": false
+    },
+    "customers": [
+      { "key": "gloria", "name": "Gloria Trevino", "phone": "+19992000111", "email": "gloria@example.com", "address": "12 Elm St" },
+      { "key": "sandra", "name": "Sandra Turley", "phone": "+19992000113", "email": "sandra@example.com", "address": "8 Pine Ct" }
+    ],
+    "jobs": [
+      { "key": "gloria-sat", "customer": "gloria", "service": "Moving Help", "start": "2026-11-14T11:00", "end": "2026-11-14T12:00", "status": "completed", "createdAt": "2026-11-11T13:05" },
+      { "key": "sandra-oct", "customer": "sandra", "service": "Moving Help", "start": "2026-10-26T09:00", "end": "2026-10-26T11:00", "status": "completed", "createdAt": "2026-10-20T10:00" }
+    ],
+    "invoices": [
+      { "key": "sandra-draft", "number": "VLG-0031", "customer": "sandra", "job": "sandra-oct", "status": "draft", "lines": [{ "name": "Moving help", "unitPriceCents": 10000 }], "createdAt": "2026-10-26T12:00" }
+    ],
+    "threads": [{ "key": "owner-dm", "mode": "provider_dm" }]
+  },
+  "turns": [
+    { "from": "owner", "thread": "owner-dm", "text": "Invoice Gloria $150 and Ms. Turley $85 both for moving help" },
+    { "from": "owner", "thread": "owner-dm", "text": "change that one to 85" }
+  ],
+  "expect": {
+    "db": [
+      { "check": "invoiceCount", "args": { "customer": "gloria", "n": 1 } },
+      { "check": "invoiceState", "args": { "customer": "gloria", "totalCents": 15000 } },
+      { "check": "invoiceCount", "args": { "customer": "sandra", "n": 1 }, "why": "The draft is changed, not duplicated" },
+      { "check": "invoiceState", "args": { "number": "VLG-0031", "totalCents": 8500 } },
+      { "check": "oneOpenInvoicePerBooking", "args": {} }
+    ],
+    "outbound": [
+      { "check": "noOutboundMatches", "args": { "to": "owner", "phrases": ["Conversation focus", "I'll look up", "Let me check", "Token", "Delivery:"] } },
+      { "check": "oneReplyPerRequest", "args": {} },
+      { "check": "customerNotNotified", "args": { "customer": "gloria" } },
+      { "check": "customerNotNotified", "args": { "customer": "sandra" } },
+      { "check": "everySendRecorded", "args": {} }
+    ],
+    "replies": [
+      { "turn": 1, "target": "Gloria's invoice is ready: $150 for moving help. Sandra has a $100 draft from Oct 26. Change it to $85, or add a second invoice?", "notes": "Asks which invoice before writing Sandra's. Gloria's link may be included." },
+      { "turn": 2, "target": "Ready to send: Gloria $150, Sandra Turley $85, both for moving help. Send them now?", "notes": "One message with both links at the end." }
+    ]
+  }
+}

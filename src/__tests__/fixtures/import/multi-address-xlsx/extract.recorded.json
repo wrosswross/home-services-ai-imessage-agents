@@ -1,0 +1,29 @@
+{
+  "service": {
+    "Pressure wash driveway": {
+      "service": "Pressure washing",
+      "isNew": false,
+      "confidence": 0.95
+    },
+    "Dock wash": {
+      "service": "Pressure washing",
+      "isNew": false,
+      "confidence": 0.85
+    },
+    "Window cleaning": {
+      "service": "Window cleaning",
+      "isNew": false,
+      "confidence": 0.95
+    },
+    "Parking lot wash": {
+      "service": "Pressure washing",
+      "isNew": false,
+      "confidence": 0.9
+    },
+    "Roof soft wash": {
+      "service": "Roof cleaning",
+      "isNew": true,
+      "confidence": 0.8
+    }
+  }
+}

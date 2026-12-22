@@ -1,0 +1,1674 @@
+generator client {
+  provider = "prisma-client-js"
+  // multiSchema was promoted to GA in Prisma 6; previewFeatures entry removed.
+}
+
+datasource db {
+  provider     = "postgresql"
+  url          = env("DATABASE_URL")
+  directUrl    = env("DIRECT_URL")
+  schemas      = ["public", "comms"]
+  // relationMode = "prisma" is required: all cross-schema FKs reference public.*
+  // tables that are not declared in this schema. Without this, Prisma would try
+  // to emit DB-level FK constraints it cannot manage, causing migrations to fail.
+  relationMode = "prisma"
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum ActorKind {
+  provider
+  homeowner
+  crew
+  parent
+  ai
+
+  @@schema("comms")
+}
+
+enum ConversationMode {
+  provider_dm
+  homeowner_dm
+  crew_dm
+  parent_dm
+  customer_group
+  team_group
+
+  @@schema("comms")
+}
+
+enum ConversationChannel {
+  sms
+  email
+  // In-app assistant chat sessions (provider Inbox "Village" tab). No Blooio
+  // SID, no transport: replies stream to the client over SSE only.
+  app
+
+  @@schema("comms")
+}
+
+enum MessageDirection {
+  inbound
+  outbound
+
+  @@schema("comms")
+}
+
+enum MessageStatus {
+  queued
+  sent
+  delivered
+  failed
+  received
+
+  @@schema("comms")
+}
+
+enum ParticipantRole {
+  provider
+  homeowner
+  crew
+  parent
+  ai
+
+  @@schema("comms")
+}
+
+enum CrewRole {
+  crew
+  lead_crew
+
+  @@schema("comms")
+}
+
+enum ParentRelationship {
+  mom
+  dad
+  guardian
+  other
+
+  @@schema("comms")
+}
+
+enum ConsentMethod {
+  sms
+  email
+  dashboard
+  in_person
+
+  @@schema("comms")
+}
+
+enum IndependenceReviewStatus {
+  pending
+  approved
+  denied
+  more_info_requested
+
+  @@schema("comms")
+}
+
+enum AgeTransitionKind {
+  signup_under_18
+  signup_18_plus
+  independence_requested
+  independence_approved
+  independence_denied
+  parent_link_deactivated
+  parent_link_reactivated
+
+  @@schema("comms")
+}
+
+enum ChannelEndpointPurpose {
+  primary
+  homeowner_intake
+  team_internal
+  support
+
+  @@schema("comms")
+}
+
+enum OutboundTrigger {
+  reminder
+  follow_up
+  recurring_billing
+  safety_alert
+  weekly_summary
+  quote_delivery
+  invoice_delivery
+  quote_follow_up
+  payment_reminder
+  job_completion_report
+  seasonal_outreach
+  daily_digest
+  weekly_digest
+  monthly_digest
+  welcome
+  review_request
+
+  @@schema("comms")
+}
+
+enum OutboundStatus {
+  pending_approval
+  approved
+  sent
+  cancelled
+  rejected
+
+  @@schema("comms")
+}
+
+enum BookingCommunicationDeliveryStatus {
+  queued
+  accepted
+  delivered
+  failed
+  cancelled
+  skipped
+
+  @@schema("comms")
+}
+
+enum SuppressionReason {
+  bounced
+  complained
+  unsubscribed
+  manual
+
+  @@schema("comms")
+}
+
+enum ConversationNeedStatus {
+  active
+  cards_sent
+  closed
+
+  @@schema("comms")
+}
+
+enum UsagePurpose {
+  identity_hint
+  classifier
+  main_agent
+  tool_arg_gen
+  redactor
+  memory_consolidation
+  // In-app assistant chat turns: separate cost attribution from SMS/email
+  // main_agent turns.
+  app_chat
+  // General data import: the Sonnet plan call and Haiku free-text reads.
+  import_plan
+  import_extract
+
+  @@schema("comms")
+}
+
+enum TransportProvider {
+  blooio
+  agentmail
+  resend
+
+  @@schema("comms")
+}
+
+// Delivery state on TransportLedger. HTTP 2xx from Blooio is `accepted`, not
+// proof of handset delivery: webhooks move rows to delivered / failed.
+enum TransportDeliveryStatus {
+  accepted
+  delivered
+  failed
+  unknown
+
+  @@schema("comms")
+}
+
+enum ProviderTier {
+  free
+  starter
+  growth
+  scale
+
+  @@schema("comms")
+}
+
+// How the first text to a new quote form lead goes out.
+// direct: one-on-one, in the business's voice. group: Village + owner + customer.
+enum FirstReplyMode {
+  direct
+  group
+
+  @@schema("comms")
+}
+
+enum MemoryEntrySource {
+  provider_chat
+  homeowner_sms
+  homeowner_email
+  provider_email
+  crm_note
+  tool_result
+  phone_call_debrief
+  group_chat
+  dashboard
+  observation
+  system
+
+  @@schema("comms")
+}
+
+enum MemoryEntryCategory {
+  pricing
+  preference
+  logistics
+  relationship
+  history
+  service_detail
+  standing_instruction
+
+  @@schema("comms")
+}
+
+// Who authored the fact that became a CustomerMemoryEntry. Used for prompt
+// provenance and write-scope gates (customer-sourced turns never write
+// BusinessDirective rows).
+enum MemoryWrittenBy {
+  provider
+  customer
+  system
+
+  @@schema("comms")
+}
+
+enum DirectiveScope {
+  all_customers
+  service_category
+  specific_customer
+
+  @@schema("comms")
+}
+
+enum ConversationEventKind {
+  booking_confirmed
+  booking_cancelled
+  quote_sent
+  quote_accepted
+  invoice_sent
+  invoice_paid
+  customer_inquiry
+  provider_relay
+  status_change
+  provider_debrief
+  dashboard_action
+  schedule_change
+
+  @@schema("comms")
+}
+
+enum InboxTaskKind {
+  quote_requested
+  callback_requested
+  confirm_send
+  schedule_conflict
+  crew_attention
+  review
+  /// A customer message the gateway held.
+  held_message
+  /// The last automatic card charge for a plan visit failed.
+  autopay_failed
+  /// A homeowner's bank opened a dispute on a card payment.
+  payment_disputed
+  /// A quoted lead went quiet after Vinny's two text nudges.
+  lead_gone_quiet
+  /// A connected Facebook Page stopped sending leads.
+  lead_ads_disconnected
+  /// Village couldn't read a form's texting box (one per form).
+  lead_ads_form_check
+  /// An invoice or payment didn't go to QuickBooks (one per cause).
+  quickbooks_sync
+
+  @@schema("comms")
+}
+
+enum InboxTaskStatus {
+  open
+  processing
+  awaiting_outcome
+  resolved
+  dismissed
+
+  @@schema("comms")
+}
+
+// Provider-side state for the assistant's "Today's to-do list" session.
+// Items themselves are derived fresh from bookings, inbox tasks, invoices,
+// quotes, and unread threads; this table only records what the provider
+// did about an item (done / deferred / dismissed) so the list stays honest.
+enum AssistantTodoItemStatus {
+  done
+  deferred
+  dismissed
+
+  @@schema("comms")
+}
+
+enum InboxTaskEventKind {
+  provider_request
+  village_reply
+  village_error
+  sweeper_nudge
+  action_receipt
+  external_outcome
+  delivery_failure
+
+  @@schema("comms")
+}
+
+enum CommitmentMadeBy {
+  village
+  provider
+
+  @@schema("comms")
+}
+
+enum CommitmentStatus {
+  open
+  fulfilled
+  cancelled
+  expired
+
+  @@schema("comms")
+}
+
+// ─── Identity and parents (6 models) ─────────────────────────────────────────
+
+// Every entity that can send or receive a message: provider, homeowner, crew,
+// parent, or the AI actor itself.
+model Actor {
+  id            String    @id @default(uuid()) @db.Uuid
+  kind          ActorKind
+  // tenantId is set only for tenant-scoped actors (provider, crew). In this
+  // codebase "tenant" = public.provider_profiles.id. Null for homeowners,
+  // parents, and the AI actor.
+  tenantId      String?   @map("tenant_id") @db.Uuid
+  phoneE164     String?   @unique @map("phone_e164")
+  email         String?   @unique
+  firstName     String?   @map("first_name")
+  lastName      String?   @map("last_name")
+  zip           String?
+  inferredFacts Json      @default("{}") @map("inferred_facts")
+  intakeVersion Int       @default(1) @map("intake_version")
+  // References public.users.id if this actor maps to a registered Village user.
+  linkedUserId  String?   @map("linked_user_id") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  crewMemberships              CrewMember[]
+  providerParentLinksAsParent  ProviderParentLink[]    @relation("ParentActor")
+  consentRecordsAsConsenter    ConsentRecord[]         @relation("ConsentingActor")
+  ageTransitionEventsTriggered AgeTransitionEvent[]    @relation("TriggeringActor")
+  conversationParticipants     ConversationParticipant[]
+  authoredMessages             Message[]               @relation("MessageAuthor")
+  customerMemoryEntries        CustomerMemoryEntry[]   @relation("CustomerMemories")
+  customerDossiers             CustomerDossier[]       @relation("CustomerDossiers")
+
+  @@index([phoneE164])
+  @@index([email])
+  @@index([tenantId, kind])
+  @@map("actors")
+  @@schema("comms")
+}
+
+// Actor-to-tenant mapping for crew members, with scopes controlling access.
+model CrewMember {
+  id         String    @id @default(uuid()) @db.Uuid
+  actorId    String    @map("actor_id") @db.Uuid
+  // References public.provider_profiles.id (the tenant).
+  tenantId   String    @map("tenant_id") @db.Uuid
+  role       CrewRole
+  scopes     String[]
+  invitedAt  DateTime? @map("invited_at") @db.Timestamptz
+  acceptedAt DateTime? @map("accepted_at") @db.Timestamptz
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  actor Actor @relation(fields: [actorId], references: [id])
+
+  @@unique([tenantId, actorId])
+  @@map("crew_members")
+  @@schema("comms")
+}
+
+// Parent or guardian linked to a minor provider profile.
+model ProviderParentLink {
+  id                 String             @id @default(uuid()) @db.Uuid
+  // References public.provider_profiles.id.
+  providerProfileId  String             @map("provider_profile_id") @db.Uuid
+  parentActorId      String             @map("parent_actor_id") @db.Uuid
+  relationship       ParentRelationship
+  isPrimary          Boolean            @map("is_primary")
+  active             Boolean            @default(true)
+  consentGrantedAt   DateTime           @map("consent_granted_at") @db.Timestamptz
+  deactivatedAt      DateTime?          @map("deactivated_at") @db.Timestamptz
+  deactivatedBy      String?            @map("deactivated_by") @db.Uuid
+  deactivationReason String?            @map("deactivation_reason")
+  notificationPolicy Json               @default("{}") @map("notification_policy")
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz
+
+  parentActor Actor @relation("ParentActor", fields: [parentActorId], references: [id])
+
+  @@index([providerProfileId, active])
+  @@map("provider_parent_links")
+  @@schema("comms")
+}
+
+// Legal artifact capturing that a parent consented to the provider's account.
+model ConsentRecord {
+  id                      String        @id @default(uuid()) @db.Uuid
+  // References public.provider_profiles.id.
+  providerProfileId       String        @map("provider_profile_id") @db.Uuid
+  obtainedAt              DateTime      @map("obtained_at") @db.Timestamptz
+  obtainedMethod          ConsentMethod @map("obtained_method")
+  consentingActorId       String        @map("consenting_actor_id") @db.Uuid
+  parentAttestationText   String        @map("parent_attestation_text") @db.Text
+  providerAttestationText String        @map("provider_attestation_text") @db.Text
+  documentVersion         String        @map("document_version")
+  artifacts               Json          @default("{}")
+  createdAt               DateTime      @default(now()) @map("created_at") @db.Timestamptz
+
+  consentingActor Actor @relation("ConsentingActor", fields: [consentingActorId], references: [id])
+
+  @@index([providerProfileId])
+  @@map("consent_records")
+  @@schema("comms")
+}
+
+// Provider-initiated request to remove parent oversight once they turn 18.
+model IndependenceReviewRequest {
+  id                  String                   @id @default(uuid()) @db.Uuid
+  // References public.provider_profiles.id.
+  providerProfileId   String                   @map("provider_profile_id") @db.Uuid
+  status              IndependenceReviewStatus
+  selfAttestedAt      DateTime                 @map("self_attested_at") @db.Timestamptz
+  selfAttestationText String                   @map("self_attestation_text") @db.Text
+  reviewedAt          DateTime?                @map("reviewed_at") @db.Timestamptz
+  reviewedBy          String?                  @map("reviewed_by") @db.Uuid
+  reviewOutcome       String?                  @map("review_outcome")
+  reviewNotes         String?                  @map("review_notes") @db.Text
+  createdAt           DateTime                 @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime                 @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([status, createdAt])
+  @@map("independence_review_requests")
+  @@schema("comms")
+}
+
+// Append-only audit trail for age/consent lifecycle events.
+model AgeTransitionEvent {
+  id                String            @id @default(uuid()) @db.Uuid
+  // References public.provider_profiles.id.
+  providerProfileId String            @map("provider_profile_id") @db.Uuid
+  occurredAt        DateTime          @map("occurred_at") @db.Timestamptz
+  kind              AgeTransitionKind
+  triggeringActorId String?           @map("triggering_actor_id") @db.Uuid
+  notes             String?           @db.Text
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz
+
+  triggeringActor Actor? @relation("TriggeringActor", fields: [triggeringActorId], references: [id])
+
+  @@index([providerProfileId])
+  @@map("age_transition_events")
+  @@schema("comms")
+}
+
+// ─── Conversations (4 models) ─────────────────────────────────────────────────
+
+// Top-level thread container. One per Blooio conversation or AgentMail thread.
+model Conversation {
+  id                        String                @id @default(uuid()) @db.Uuid
+  // tenantId = public.provider_profiles.id: the business entity that owns this
+  // conversation. Every tool read is filtered by this value.
+  tenantId                  String                @map("tenant_id") @db.Uuid
+  mode                      ConversationMode
+  channels                  ConversationChannel[]
+  primaryChannel            ConversationChannel   @map("primary_channel")
+  blooioSid                 String?               @unique @map("blooio_sid")
+  agentmailThreadId         String?               @unique @map("agentmail_thread_id")
+  // References public.bookings.id when this conversation is linked to a job.
+  jobId                     String?               @map("job_id") @db.Uuid
+  subject                   String?
+  // Set for parent_dm: scopes the conversation to a specific provider profile.
+  scopedToProviderProfileId String?               @map("scoped_to_provider_profile_id") @db.Uuid
+  // Set for homeowner_dm when the homeowner arrived via a provider's
+  // "Contact" button. Distinct from scopedToProviderProfileId (parent_dm scoping).
+  linkedProviderProfileId  String?   @map("linked_provider_profile_id") @db.Uuid
+  active                    Boolean               @default(true)
+  /// "village quiet" in a group stops agent replies there until
+  /// "Village, come back". Scheduled notices follow the owner's settings.
+  agentMutedAt              DateTime?             @map("agent_muted_at") @db.Timestamptz
+  lastInboundAt             DateTime?             @map("last_inbound_at") @db.Timestamptz
+  lastOutboundAt            DateTime?             @map("last_outbound_at") @db.Timestamptz
+  createdAt                 DateTime              @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt                 DateTime              @updatedAt @map("updated_at") @db.Timestamptz
+
+  participants    ConversationParticipant[]
+  context         ConversationContext?
+  needs           ConversationNeed[]
+  messages        Message[]
+  outboundItems   OutboundQueueItem[]
+  usageLedger     UsageLedger[]
+  conversationEvents ConversationEvent[]
+
+  @@index([tenantId, mode])
+  @@index([blooioSid])
+  @@index([agentmailThreadId])
+  @@map("conversations")
+  @@schema("comms")
+}
+
+// Actors currently in a conversation. removedAt IS NULL = active participant.
+model ConversationParticipant {
+  id             String          @id @default(uuid()) @db.Uuid
+  conversationId String          @map("conversation_id") @db.Uuid
+  actorId        String          @map("actor_id") @db.Uuid
+  role           ParticipantRole
+  scopes         Json?
+  phoneE164      String?         @map("phone_e164")
+  email          String?
+  addedAt        DateTime        @default(now()) @map("added_at") @db.Timestamptz
+  removedAt      DateTime?       @map("removed_at") @db.Timestamptz
+  lastReadAt     DateTime?       @map("last_read_at") @db.Timestamptz
+
+  // Active-uniqueness invariant: at most one active ConversationParticipant per
+  // (conversationId, actorId) where removedAt IS NULL. Enforced in application
+  // code because Prisma does not support partial/filtered unique indexes.
+
+  conversation Conversation @relation(fields: [conversationId], references: [id])
+  actor        Actor        @relation(fields: [actorId], references: [id])
+
+  @@index([conversationId, removedAt])
+  @@index([actorId])
+  @@index([phoneE164, removedAt])
+  @@index([email, removedAt])
+  @@map("conversation_participants")
+  @@schema("comms")
+}
+
+// Accumulated task state for a conversation; one-to-one.
+model ConversationContext {
+  id             String   @id @default(uuid()) @db.Uuid
+  conversationId String   @unique @map("conversation_id") @db.Uuid
+  activeNeed     String?  @map("active_need")
+  collectedFacts Json     @default("{}") @map("collected_facts")
+  pendingAsks    String[] @map("pending_asks")
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  conversation Conversation @relation(fields: [conversationId], references: [id])
+
+  @@map("conversation_contexts")
+  @@schema("comms")
+}
+
+// One discrete service need per homeowner conversation. Created when
+// find_local_pros fires; status advances to cards_sent after the carousel
+// is delivered. Pivot detection closes the active need when the homeowner
+// switches to a different trade category, enabling clean per-topic history
+// scoping in the agent.
+model ConversationNeed {
+  id             String                @id @default(uuid()) @db.Uuid
+  conversationId String                @map("conversation_id") @db.Uuid
+  category       String?
+  status         ConversationNeedStatus @default(active)
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz
+
+  conversation Conversation @relation(fields: [conversationId], references: [id])
+
+  @@index([conversationId, status])
+  @@map("conversation_needs")
+  @@schema("comms")
+}
+
+// Phone numbers and email addresses that Village owns per tenant.
+model ChannelEndpoint {
+  id              String                 @id @default(uuid()) @db.Uuid
+  // tenantId = public.provider_profiles.id.
+  tenantId        String                 @map("tenant_id") @db.Uuid
+  channel         ConversationChannel
+  address         String
+  externalId      String?                @map("external_id")
+  purpose         ChannelEndpointPurpose
+  // Shared switchboard endpoint (e.g. the shared Blooio number). Owned by the
+  // Village house tenant; inbound tenant is resolved from the SENDER (provider/
+  // crew/parent actor), not from this endpoint's tenantId. See resolver.ts.
+  isShared        Boolean                @default(false) @map("is_shared")
+  active          Boolean                @default(true)
+  warmupStartedAt DateTime?              @map("warmup_started_at") @db.Timestamptz
+  createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([channel, address])
+  @@index([tenantId, channel, active])
+  @@map("channel_endpoints")
+  @@schema("comms")
+}
+
+// ─── Messages (4 models) ──────────────────────────────────────────────────────
+
+// Polymorphic by channel: fields prefixed body/bodyText/bodyHtml cover SMS and email.
+model Message {
+  id                 String              @id @default(uuid()) @db.Uuid
+  conversationId     String              @map("conversation_id") @db.Uuid
+  channel            ConversationChannel
+  direction          MessageDirection
+  authorActorId      String?             @map("author_actor_id") @db.Uuid
+  status             MessageStatus
+  body               String?             @db.Text
+  subject            String?
+  bodyText           String?             @map("body_text") @db.Text
+  bodyHtml           String?             @map("body_html") @db.Text
+  inReplyTo          String?             @map("in_reply_to")
+  references         String[]
+  blooioMessageSid   String?             @unique @map("blooio_message_sid")
+  agentmailMessageId String?             @unique @map("agentmail_message_id")
+  toolCalls          Json                @default("[]") @map("tool_calls")
+  redacted           Boolean             @default(false)
+  errorReason        String?             @map("error_reason")
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz
+
+  conversation    Conversation       @relation(fields: [conversationId], references: [id])
+  authorActor     Actor?             @relation("MessageAuthor", fields: [authorActorId], references: [id])
+  attachments     MessageAttachment[]
+  usageLedger     UsageLedger[]
+  transportLedger TransportLedger[]
+
+  @@index([conversationId, createdAt])
+  @@index([blooioMessageSid])
+  @@index([agentmailMessageId])
+  @@map("messages")
+  @@schema("comms")
+}
+
+// Files attached to a Message.
+model MessageAttachment {
+  id           String   @id @default(uuid()) @db.Uuid
+  messageId    String   @map("message_id") @db.Uuid
+  storageUrl   String   @map("storage_url")
+  filename     String
+  mimeType     String   @map("mime_type")
+  sizeBytes    Int      @map("size_bytes")
+  exifStripped Boolean  @default(false) @map("exif_stripped")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  message Message @relation(fields: [messageId], references: [id])
+
+  @@index([messageId])
+  @@map("message_attachments")
+  @@schema("comms")
+}
+
+// Governs proactive outbound. All sends require approval first.
+model OutboundQueueItem {
+  id             String              @id @default(uuid()) @db.Uuid
+  tenantId       String              @map("tenant_id") @db.Uuid
+  conversationId String?             @map("conversation_id") @db.Uuid
+  channel        ConversationChannel
+  trigger        OutboundTrigger
+  body           String              @db.Text
+  bodyHtml       String?             @map("body_html") @db.Text
+  subject        String?
+  toEmail        String?             @map("to_email")
+  toName         String?             @map("to_name")
+  toPhone        String?             @map("to_phone")
+  status         OutboundStatus
+  requestedBy    String?             @map("requested_by") @db.Uuid
+  approvedBy     String?             @map("approved_by") @db.Uuid
+  scheduledFor   DateTime            @map("scheduled_for") @db.Timestamptz
+  sentAt         DateTime?           @map("sent_at") @db.Timestamptz
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+
+  conversation Conversation? @relation(fields: [conversationId], references: [id])
+
+  @@index([status, scheduledFor])
+  @@map("outbound_queue_items")
+  @@schema("comms")
+}
+
+// Durable identity and delivery truth for one automated booking communication.
+// The queue row and this reservation are created in one transaction.
+model BookingCommunicationDelivery {
+  id            String                             @id @default(uuid()) @db.Uuid
+  tenantId      String                             @map("tenant_id") @db.Uuid
+  bookingId     String                             @map("booking_id") @db.Uuid
+  controlId     String                             @map("control_id")
+  channel       ConversationChannel
+  queueItemId   String?                            @unique @map("queue_item_id") @db.Uuid
+  messageId     String?                            @map("message_id") @db.Uuid
+  status        BookingCommunicationDeliveryStatus @default(queued)
+  reason        String?
+  scheduledFor  DateTime                           @map("scheduled_for") @db.Timestamptz
+  acceptedAt    DateTime?                          @map("accepted_at") @db.Timestamptz
+  deliveredAt   DateTime?                          @map("delivered_at") @db.Timestamptz
+  createdAt     DateTime                           @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime                           @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([tenantId, bookingId, controlId])
+  @@index([tenantId, bookingId])
+  @@index([messageId])
+  @@map("booking_communication_deliveries")
+  @@schema("comms")
+}
+
+// A missing row means inherit the provider setting. A row stores an explicit
+// customer-level on/off override, giving the API a tri-state contract.
+model CustomerCommunicationOverride {
+  id         String   @id @default(uuid()) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  // public.customers.id when linked, otherwise public.customer_profiles.id.
+  customerId String   @map("customer_id") @db.Uuid
+  controlId  String   @map("control_id")
+  enabled    Boolean
+  bodyOverride String? @map("body_override") @db.Text
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([tenantId, customerId, controlId])
+  @@index([tenantId, customerId])
+  @@map("customer_communication_overrides")
+  @@schema("comms")
+}
+
+// Durable claim and per-channel outcomes for one invoice payment transition.
+// Kept separate from invoice-send idempotency so a paid receipt is not
+// suppressed by the original invoice delivery.
+model ReceiptDelivery {
+  id                  String    @id @default(uuid()) @db.Uuid
+  tenantId            String    @map("tenant_id") @db.Uuid
+  invoiceId           String    @map("invoice_id") @db.Uuid
+  paymentTransitionId String    @map("payment_transition_id")
+  status              String    @default("processing")
+  smsStatus           String    @default("pending") @map("sms_status")
+  smsReason           String?   @map("sms_reason")
+  emailStatus         String    @default("pending") @map("email_status")
+  emailReason         String?   @map("email_reason")
+  completedAt         DateTime? @map("completed_at") @db.Timestamptz
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([tenantId, invoiceId, paymentTransitionId])
+  @@index([tenantId, createdAt])
+  @@map("receipt_deliveries")
+  @@schema("comms")
+}
+
+// Bounced, complained, or unsubscribed addresses; never message these.
+model Suppression {
+  id        String            @id @default(uuid()) @db.Uuid
+  tenantId  String            @map("tenant_id") @db.Uuid
+  channel   ConversationChannel
+  address   String
+  reason    SuppressionReason
+  allowedAt DateTime?         @map("allowed_at") @db.Timestamptz
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([tenantId, channel, address])
+  @@map("suppressions")
+  @@schema("comms")
+}
+
+// ─── Billing (4 models) ───────────────────────────────────────────────────────
+
+// Append-only ledger: one row per Claude API call. Never update; only insert.
+model UsageLedger {
+  id                  String              @id @default(uuid()) @db.Uuid
+  tenantId            String              @map("tenant_id") @db.Uuid
+  conversationId      String?             @map("conversation_id") @db.Uuid
+  messageId           String?             @map("message_id") @db.Uuid
+  channel             ConversationChannel
+  mode                ConversationMode
+  model               String
+  inputTokens         BigInt              @map("input_tokens")
+  outputTokens        BigInt              @map("output_tokens")
+  cachedInputTokens   BigInt              @map("cached_input_tokens")
+  cacheCreationTokens BigInt              @map("cache_creation_tokens")
+  costMicroDollars    BigInt              @map("cost_micro_dollars")
+  purpose             UsagePurpose
+  createdAt           DateTime            @default(now()) @map("created_at") @db.Timestamptz
+
+  conversation Conversation? @relation(fields: [conversationId], references: [id])
+  message      Message?      @relation(fields: [messageId], references: [id])
+
+  @@index([tenantId, createdAt])
+  @@index([conversationId])
+  @@map("usage_ledger")
+  @@schema("comms")
+}
+
+// Monthly per-tenant aggregate, computed by a rollup Inngest function.
+model UsageRollup {
+  id                String    @id @default(uuid()) @db.Uuid
+  tenantId          String    @map("tenant_id") @db.Uuid
+  periodStart       DateTime  @map("period_start") @db.Timestamptz
+  periodEnd         DateTime  @map("period_end") @db.Timestamptz
+  smsInputTokens    BigInt    @map("sms_input_tokens")
+  smsOutputTokens   BigInt    @map("sms_output_tokens")
+  emailInputTokens  BigInt    @map("email_input_tokens")
+  emailOutputTokens BigInt    @map("email_output_tokens")
+  cachedInputTokens BigInt    @map("cached_input_tokens")
+  totalCostMicros   BigInt    @map("total_cost_micros")
+  finalizedAt       DateTime? @map("finalized_at") @db.Timestamptz
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([tenantId, periodStart])
+  @@map("usage_rollups")
+  @@schema("comms")
+}
+
+// Per-message channel cost (Blooio SMS or AgentMail email) + delivery truth.
+model TransportLedger {
+  id            String                   @id @default(uuid()) @db.Uuid
+  tenantId      String                   @map("tenant_id") @db.Uuid
+  messageId     String?                  @map("message_id") @db.Uuid
+  channel       ConversationChannel
+  direction     MessageDirection
+  provider      TransportProvider
+  costMicros    BigInt                   @map("cost_micros")
+  externalId    String?                  @map("external_id")
+  status        TransportDeliveryStatus  @default(accepted)
+  deliveredAt   DateTime?                @map("delivered_at") @db.Timestamptz
+  failureReason String?                  @map("failure_reason")
+  createdAt     DateTime                 @default(now()) @map("created_at") @db.Timestamptz
+
+  message Message? @relation(fields: [messageId], references: [id])
+
+  @@index([tenantId, createdAt])
+  @@index([externalId])
+  @@map("transport_ledger")
+  @@schema("comms")
+}
+
+// Per-tenant policy: billing tier, token caps, quiet hours, tool permissions.
+model ProviderPreferences {
+  id                    String       @id @default(uuid()) @db.Uuid
+  // tenantId = public.provider_profiles.id: one row per tenant.
+  tenantId              String       @unique @map("tenant_id") @db.Uuid
+  toolPolicy            Json         @default("{}") @map("tool_policy")
+  notificationRouting   Json         @default("{}") @map("notification_routing")
+  channelPolicy         Json         @default("{}") @map("channel_policy")
+  tier                  ProviderTier @default(free)
+  monthlyTokenAllowance BigInt       @default(0) @map("monthly_token_allowance")
+  overageRateMicros     BigInt       @default(0) @map("overage_rate_micros")
+  quietHoursStart       String?      @map("quiet_hours_start")
+  quietHoursEnd         String?      @map("quiet_hours_end")
+  quietHoursTimezone    String?      @map("quiet_hours_timezone")
+  proactiveEnabled      Boolean      @default(false) @map("proactive_enabled")
+  softCapPercent        Int          @default(150) @map("soft_cap_percent")
+  hardCapEnabled        Boolean      @default(false) @map("hard_cap_enabled")
+  welcomeSentAt         DateTime?    @map("welcome_sent_at") @db.Timestamptz
+  welcomeSmsSentAt      DateTime?    @map("welcome_sms_sent_at") @db.Timestamptz
+  contactCardSentAt     DateTime?    @map("contact_card_sent_at") @db.Timestamptz
+  // iMessage onboarding stack. Null message id means we skipped it (SMS/RCS).
+  onboardingCarouselSentAt      DateTime? @map("onboarding_carousel_sent_at") @db.Timestamptz
+  onboardingCarouselMessageSid  String?   @unique @map("onboarding_carousel_message_sid")
+  onboardingCarouselMessageIds  Json      @default("[]") @map("onboarding_carousel_message_ids")
+  onboardingCarouselImageUrls   Json      @default("[]") @map("onboarding_carousel_image_urls")
+  onboardingCardChoice          String?   @map("onboarding_card_choice") @db.VarChar(32)
+  // Set when we send a quiet-day daily digest (Needs You clear + no jobs).
+  // Cleared when the provider is busy again so the next quiet streak can coach once.
+  quietDigestSentAt     DateTime?    @map("quiet_digest_sent_at") @db.Timestamptz
+  preferredLanguage     String?      @map("preferred_language") @db.VarChar(10)
+  // New owners start direct. Rows that existed before this column were set to
+  // group by the 20261111180000_first_reply_mode migration (today's behavior).
+  firstReplyMode        FirstReplyMode @default(direct) @map("first_reply_mode")
+  createdAt             DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt             DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("provider_preferences")
+  @@schema("comms")
+}
+
+// Name-and-photo share staged on a Blooio chat. One row per chat id.
+// The sentinel chat id records a plan-level 403 so later sends skip the call.
+model ContactCardStage {
+  chatId    String    @id @map("chat_id")
+  status    String
+  stagedAt  DateTime? @map("staged_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("contact_card_stages")
+  @@schema("comms")
+}
+
+// Inbound tapbacks. Onboarding likes start a path. Everything else is stored
+// and left alone (crew clock-in stays gated off).
+model InboundReaction {
+  id                String   @id @default(uuid()) @db.Uuid
+  externalMessageId String   @map("external_message_id")
+  senderPhone       String   @map("sender_phone")
+  reaction          String
+  action            String
+  // -1 when Blooio omits part_index, so the dedupe key stays unique.
+  partIndex         Int      @default(-1) @map("part_index")
+  attachmentIndex   Int?     @map("attachment_index")
+  handled           Boolean  @default(false)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([externalMessageId, senderPhone, reaction, action, partIndex], map: "inbound_reactions_dedupe")
+  @@map("inbound_reactions")
+  @@schema("comms")
+}
+
+enum SettingsChangeActor {
+  vinny
+  provider
+
+  @@schema("comms")
+}
+
+// Append-only log of Settings writes. Distinguishes the dashboard from Vinny.
+model SettingsChangeLog {
+  id        String               @id @default(uuid()) @db.Uuid
+  tenantId  String               @map("tenant_id") @db.Uuid
+  actor     SettingsChangeActor
+  summary   String               @db.Text
+  patch     Json
+  createdAt DateTime             @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([tenantId, createdAt])
+  @@map("settings_change_log")
+  @@schema("comms")
+}
+
+// Database-backed guard and result cache for provider-owned settings samples.
+// These rows never reference customers or conversations.
+model CommunicationSampleAttempt {
+  id            String   @id @default(uuid()) @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  controlId     String   @map("control_id")
+  dedupeBucket  DateTime @map("dedupe_bucket") @db.Timestamptz
+  status        String   @default("processing")
+  channelResults Json?   @map("channel_results")
+  leaseExpiresAt DateTime @map("lease_expires_at") @db.Timestamptz
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([tenantId, controlId, dedupeBucket])
+  @@index([tenantId, createdAt])
+  @@map("communication_sample_attempts")
+  @@schema("comms")
+}
+
+// Tracks the .ics calendar invite sent to a customer for a DASHBOARD-originated
+// booking (a manual job entry on the provider web app). Unlike the agent/SMS
+// path (mark_job_status -> sendBookingInvite, which stashes the invite UID in
+// the conversation's collected facts), a dashboard booking has no comms
+// conversation. We therefore key invite state by the public.bookings id carried
+// on the comms/booking.* lifecycle events. One row per booking; `sequence`
+// increments on every reschedule/cancel so the customer's calendar client
+// supersedes the prior VEVENT (same UID) instead of creating a duplicate.
+// Where a reply to Resend-sent mail belongs. Mail from providers without their
+// own AgentMail inbox sets reply-to (and a calendar invite's ORGANIZER) to
+// replies+{code}@mail.village.example.com; the code maps back to this row.
+model EmailReplyRoute {
+  // Short lowercase code from the plus tag. For calendar invites it is derived
+  // from the event UID, so updates and cancellations keep one organizer.
+  code            String   @id
+  // tenantId = public.provider_profiles.id.
+  tenantId        String   @map("tenant_id") @db.Uuid
+  // "email" | "calendar_invite" | "welcome" | "unsubscribe"
+  kind            String
+  recipientEmail  String?  @map("recipient_email")
+  conversationId  String?  @map("conversation_id") @db.Uuid
+  customerActorId String?  @map("customer_actor_id") @db.Uuid
+  bookingId       String?  @map("booking_id") @db.Uuid
+  icsUid          String?  @map("ics_uid")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([recipientEmail, createdAt])
+  @@map("email_reply_routes")
+  @@schema("comms")
+}
+
+// Short map links for owner texts (GET /m/{code} redirects to Google Maps).
+// Stores the address, not a URL, so the redirect can only ever go to Maps.
+// One row per (tenant, address): the same address keeps the same link.
+model MapLink {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String   @unique @db.VarChar(16)
+  // tenantId = public.provider_profiles.id.
+  tenantId  String   @map("tenant_id") @db.Uuid
+  query     String   @db.VarChar(300)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([tenantId, query])
+  @@map("map_links")
+  @@schema("comms")
+}
+
+model BookingCalendarInvite {
+  id            String    @id @default(uuid()) @db.Uuid
+  // public.bookings.id: the booking this invite belongs to.
+  bookingId     String    @unique @map("booking_id") @db.Uuid
+  // tenantId = public.provider_profiles.id.
+  tenantId      String    @map("tenant_id") @db.Uuid
+  // RFC 5545 UID reused across create / update / cancel for this booking.
+  uid           String
+  // Last SEQUENCE emitted (0 on create, +1 on each reschedule/cancel).
+  sequence      Int       @default(0)
+  customerEmail String?   @map("customer_email")
+  // "active" while the event is live; "cancelled" once a CANCEL was sent.
+  status        String    @default("active")
+  // Set once the initial REQUEST email was sent; idempotency guard that mirrors
+  // ProviderPreferences.welcomeSentAt so Inngest replays don't double-invite.
+  sentAt        DateTime? @map("sent_at") @db.Timestamptz
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([tenantId, createdAt])
+  @@map("booking_calendar_invites")
+  @@schema("comms")
+}
+
+// One row per public.leads row that reached POST /api/inbox/storefront-lead.
+// A retried submit for the same lead reuses this thread and inbound message
+// instead of writing a second copy, and the owner alert checks
+// ownerAlertSentAt so it never texts the owner twice for one lead.
+model StorefrontLeadReceipt {
+  id                     String    @id @default(uuid()) @db.Uuid
+  // tenantId = public.provider_profiles.id.
+  tenantId               String    @map("tenant_id") @db.Uuid
+  // public.leads.id.
+  leadId                 String    @map("lead_id") @db.Uuid
+  conversationId         String    @map("conversation_id") @db.Uuid
+  customerActorId        String    @map("customer_actor_id") @db.Uuid
+  inboundMessageId       String    @map("inbound_message_id") @db.Uuid
+  ownerAlertSentAt       DateTime? @map("owner_alert_sent_at") @db.Timestamptz
+  // Set when the alert ran out of retries; the reason says why.
+  ownerAlertGaveUpAt     DateTime? @map("owner_alert_gave_up_at") @db.Timestamptz
+  ownerAlertFailedReason String?   @map("owner_alert_failed_reason")
+  createdAt              DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt              DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([tenantId, leadId])
+  @@map("storefront_lead_receipts")
+  @@schema("comms")
+}
+
+// Free plan: the automatic customer text-back (instant quote reply) goes to
+// the first FREE_AGENT_REPLY_CAP leads per calendar month. One row per counted
+// lead. The (tenant, month, slot) key is what stops two simultaneous leads
+// from both taking the last slot. A row is deleted when its text-back turns
+// out not to send, so the slot goes to the next lead.
+model FreeAgentReplySlot {
+  id        String   @id @default(uuid()) @db.Uuid
+  // tenantId = public.provider_profiles.id.
+  tenantId  String   @map("tenant_id") @db.Uuid
+  // public.leads.id, or "message:{inboundMessageId}" for a lead without one.
+  leadKey   String   @map("lead_key")
+  // Calendar month in the provider's timezone, "YYYY-MM".
+  monthKey  String   @map("month_key")
+  // 1..cap, unique per tenant and month.
+  slot      Int
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([tenantId, leadKey])
+  @@unique([tenantId, monthKey, slot])
+  @@map("free_agent_reply_slots")
+  @@schema("comms")
+}
+
+// ─── Memory (3 models) ───────────────────────────────────────────────────────
+
+// Append-only fact about a provider-customer relationship. Never deleted;
+// superseded entries have validUntil set. Source tracks which channel or
+// input method produced the entry; retrieval never filters by source.
+// Optional entity links (booking / property / crew) let briefing traverse
+// public.* rows without a graph DB.
+model CustomerMemoryEntry {
+  id                   String              @id @default(uuid()) @db.Uuid
+  tenantId             String              @map("tenant_id") @db.Uuid
+  customerActorId      String              @map("customer_actor_id") @db.Uuid
+  source               MemoryEntrySource
+  category             MemoryEntryCategory
+  content              String              @db.Text
+  confidence           Float               @default(0.9)
+  writtenBy            MemoryWrittenBy     @default(system) @map("written_by")
+  // Optional links into the relational entity graph (public.* bookings / crew).
+  bookingId            String?             @map("booking_id") @db.Uuid
+  propertyKey          String?             @map("property_key")
+  crewMemberId         String?             @map("crew_member_id") @db.Uuid
+  validFrom            DateTime            @default(now()) @map("valid_from") @db.Timestamptz
+  validUntil           DateTime?           @map("valid_until") @db.Timestamptz
+  supersededById       String?             @map("superseded_by_id") @db.Uuid
+  supersededEntryId    String?             @map("superseded_entry_id") @db.Uuid
+  sourceConversationId String?             @map("source_conversation_id") @db.Uuid
+  sourceMessageId      String?             @map("source_message_id") @db.Uuid
+  createdAt            DateTime            @default(now()) @map("created_at") @db.Timestamptz
+
+  customerActor Actor @relation("CustomerMemories", fields: [customerActorId], references: [id])
+
+  @@index([tenantId, customerActorId, validUntil])
+  @@index([tenantId, category])
+  @@index([sourceMessageId])
+  @@index([tenantId, bookingId])
+  @@index([tenantId, crewMemberId])
+  @@map("customer_memory_entries")
+  @@schema("comms")
+}
+
+// Pre-computed customer briefing. Refreshed by Inngest on memory
+// consolidate / change and idle cron. buildAgentBriefing reads this first and
+// fails soft to live assembly when missing or stale.
+model CustomerDossier {
+  id              String   @id @default(uuid()) @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  customerActorId String   @map("customer_actor_id") @db.Uuid
+  briefingText    String   @map("briefing_text") @db.Text
+  briefingJson    Json     @default("{}") @map("briefing_json")
+  versionHash     String   @map("version_hash")
+  refreshedAt     DateTime @map("refreshed_at") @db.Timestamptz
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  customerActor Actor @relation("CustomerDossiers", fields: [customerActorId], references: [id])
+
+  @@unique([tenantId, customerActorId])
+  @@index([refreshedAt])
+  @@map("customer_dossiers")
+  @@schema("comms")
+}
+
+// Standing instructions from the provider that apply across customer
+// interactions. Also append-only with temporal validity.
+model BusinessDirective {
+  id                   String         @id @default(uuid()) @db.Uuid
+  tenantId             String         @map("tenant_id") @db.Uuid
+  scope                DirectiveScope
+  scopeValue           String?        @map("scope_value")
+  content              String         @db.Text
+  priority             Int            @default(0)
+  validFrom            DateTime       @default(now()) @map("valid_from") @db.Timestamptz
+  validUntil           DateTime?      @map("valid_until") @db.Timestamptz
+  supersededById       String?        @map("superseded_by_id") @db.Uuid
+  sourceConversationId String?        @map("source_conversation_id") @db.Uuid
+  sourceMessageId      String?        @map("source_message_id") @db.Uuid
+  createdAt            DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([tenantId, validUntil])
+  @@index([tenantId, scope])
+  @@map("business_directives")
+  @@schema("comms")
+}
+
+// Notable events that cross conversation boundaries. When something worth
+// reporting happens in a homeowner_dm, an event is written so the provider_dm
+// agent can reference it: and vice versa.
+model ConversationEvent {
+  id              String                @id @default(uuid()) @db.Uuid
+  tenantId        String                @map("tenant_id") @db.Uuid
+  conversationId  String                @map("conversation_id") @db.Uuid
+  customerActorId String?               @map("customer_actor_id") @db.Uuid
+  kind            ConversationEventKind
+  summary         String                @db.Text
+  metadata        Json                  @default("{}")
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz
+
+  conversation Conversation @relation(fields: [conversationId], references: [id])
+
+  @@index([tenantId, customerActorId, createdAt])
+  @@index([tenantId, createdAt])
+  @@map("conversation_events")
+  @@schema("comms")
+}
+
+// Provider Inbox tasks (Needs You tab). Each row points at a customer or crew
+// conversation the provider should act on. Distinct from provider_dm messages.
+model InboxTask {
+  id                        String          @id @default(uuid()) @db.Uuid
+  tenantId                  String          @map("tenant_id") @db.Uuid
+  kind                      InboxTaskKind
+  status                    InboxTaskStatus @default(open)
+  title                     String
+  preview                   String          @db.Text
+  referencedConversationId  String          @map("referenced_conversation_id") @db.Uuid
+  subjectActorId            String?         @map("subject_actor_id") @db.Uuid
+  sourceConversationEventId String?         @map("source_conversation_event_id") @db.Uuid
+  metadata                  Json            @default("{}")
+  createdAt                 DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  resolvedAt                DateTime?       @map("resolved_at") @db.Timestamptz
+  resolvedByActorId         String?         @map("resolved_by_actor_id") @db.Uuid
+
+  events InboxTaskEvent[]
+
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, referencedConversationId, kind, status])
+  @@index([tenantId, status, resolvedAt])
+  @@map("inbox_tasks")
+  @@schema("comms")
+}
+
+// Durable activity timeline per inbox task: provider asks, Village replies,
+// errors, and sweeper nudges. Renders in the Needs You task detail pane.
+model InboxTaskEvent {
+  id         String             @id @default(uuid()) @db.Uuid
+  tenantId   String             @map("tenant_id") @db.Uuid
+  taskId     String             @map("task_id") @db.Uuid
+  kind       InboxTaskEventKind
+  body       String             @db.Text
+  delegateId String?            @map("delegate_id") @db.Uuid
+  metadata   Json               @default("{}")
+  createdAt  DateTime           @default(now()) @map("created_at") @db.Timestamptz
+
+  task InboxTask @relation(fields: [taskId], references: [id])
+
+  @@index([taskId, createdAt])
+  @@index([tenantId, createdAt])
+  @@map("inbox_task_events")
+  @@schema("comms")
+}
+
+// Promises made by Village or the provider in outbound messages, extracted
+// post-turn. Injected into agent briefings so agents never contradict an open
+// promise, and swept for overdue follow-ups.
+model Commitment {
+  id              String           @id @default(uuid()) @db.Uuid
+  tenantId        String           @map("tenant_id") @db.Uuid
+  customerActorId String?          @map("customer_actor_id") @db.Uuid
+  conversationId  String           @map("conversation_id") @db.Uuid
+  sourceMessageId String?          @map("source_message_id") @db.Uuid
+  madeBy          CommitmentMadeBy @map("made_by")
+  content         String           @db.Text
+  dueAt           DateTime?        @map("due_at") @db.Timestamptz
+  status          CommitmentStatus @default(open)
+  metadata        Json             @default("{}")
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  resolvedAt      DateTime?        @map("resolved_at") @db.Timestamptz
+
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, customerActorId, status])
+  @@map("commitments")
+  @@schema("comms")
+}
+
+model AssistantTodoItemState {
+  id         String                  @id @default(uuid()) @db.Uuid
+  tenantId   String                  @map("tenant_id") @db.Uuid
+  itemKey    String                  @map("item_key") @db.VarChar(200)
+  status     AssistantTodoItemStatus
+  note       String?                 @db.VarChar(200)
+  deferUntil DateTime?               @map("defer_until") @db.Timestamptz
+  updatedAt  DateTime                @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([tenantId, itemKey])
+  @@index([tenantId, deferUntil])
+  @@map("assistant_todo_item_states")
+  @@schema("comms")
+}
+
+// Text-first provider onboarding. A cold provider on the shared line builds
+// this up by text (and sample quotes) before signing up. The records side's
+// /join/<token> page reads it to pre-fill signup, then marks it claimed.
+model ProviderSignupDraft {
+  id                        String    @id @default(uuid()) @db.Uuid
+  phoneE164                 String    @unique @map("phone_e164")
+  conversationId            String?   @map("conversation_id") @db.Uuid
+  firstName                 String?   @map("first_name")
+  lastName                  String?   @map("last_name")
+  businessName              String?   @map("business_name")
+  email                     String?
+  serviceArea               String?   @map("service_area")
+  // Free-text services as the provider described them ("lawn care", "mulch").
+  services                  Json      @default("[]")
+  bio                       String?
+  // sha256 of the signup token texted in the /join link. Raw token never stored.
+  signupTokenHash           String?   @unique @map("signup_token_hash")
+  signupTokenExpiresAt      DateTime? @map("signup_token_expires_at") @db.Timestamptz
+  signupLinkSentAt          DateTime? @map("signup_link_sent_at") @db.Timestamptz
+  claimedAt                 DateTime? @map("claimed_at") @db.Timestamptz
+  claimedProviderProfileId  String?   @map("claimed_provider_profile_id") @db.Uuid
+  // Where their day starts and ends (route planning). Also pre-fills the
+  // map home base on signup.
+  homeBaseAddress           String?   @map("home_base_address")
+  homeBaseLat               Float?    @map("home_base_lat")
+  homeBaseLng               Float?    @map("home_base_lng")
+  // Their Google Business listing. Only the place id is stored (Places terms);
+  // ratings and reviews are fetched fresh when shown.
+  googlePlaceId             String?   @map("google_place_id")
+  // What a homeowner would search ("lawn care near Decatur, GA") and the
+  // public token for the reviews card that re-fetches it live.
+  reviewsQuery              String?   @map("reviews_query")
+  reviewsCardToken          String?   @unique @map("reviews_card_token")
+  // Public token for the cleaned customer list download and customer map.
+  customersToken            String?   @unique @map("customers_token")
+  createdAt                 DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt                 DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  sampleQuotes ProspectSampleQuote[]
+  customers    ProspectCustomer[]
+  routePlans   ProspectRoutePlan[]
+
+  @@map("provider_signup_drafts")
+  @@schema("comms")
+}
+
+// A quote drafted for a prospect before they have an account. Rendered as a
+// PDF from this row; imported into public.quotes when the draft is claimed.
+model ProspectSampleQuote {
+  id              String    @id @default(uuid()) @db.Uuid
+  draftId         String    @map("draft_id") @db.Uuid
+  token           String    @unique
+  customerName    String    @map("customer_name")
+  customerAddress String?   @map("customer_address")
+  // [{ name, unitPriceCents, quantity, unitLabel }]
+  lineItems       Json      @map("line_items")
+  notes           String?
+  importedQuoteId String?   @map("imported_quote_id") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  draft ProviderSignupDraft @relation(fields: [draftId], references: [id], onDelete: Cascade)
+
+  @@index([draftId])
+  @@map("prospect_sample_quotes")
+  @@schema("comms")
+}
+
+// A customer a prospect brought over by text (contacts file, photo of a list,
+// spreadsheet, or pasted text). Becomes a real customer when the draft is
+// claimed. Deleted with the draft if they never sign up.
+model ProspectCustomer {
+  id                 String   @id @default(uuid()) @db.Uuid
+  draftId            String   @map("draft_id") @db.Uuid
+  name               String
+  phone              String?
+  email              String?
+  // Address as they wrote it, and the Google-checked version.
+  rawAddress         String?  @map("raw_address")
+  address            String?
+  lat                Float?
+  lng                Float?
+  notes              String?
+  lastJobDate        String?  @map("last_job_date")
+  // contacts | photo | spreadsheet | text
+  source             String
+  // True when we could not read it confidently (handwriting, partial rows).
+  needsReview        Boolean  @default(false) @map("needs_review")
+  importedCustomerId String?  @map("imported_customer_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  draft ProviderSignupDraft @relation(fields: [draftId], references: [id], onDelete: Cascade)
+
+  @@index([draftId])
+  @@map("prospect_customers")
+  @@schema("comms")
+}
+
+// One planned route (up to 5 stops from home base). Stored so the map image
+// can be rendered by token and so we can cap plans per day.
+model ProspectRoutePlan {
+  id        String   @id @default(uuid()) @db.Uuid
+  draftId   String   @map("draft_id") @db.Uuid
+  token     String   @unique
+  // Ordered stops with coordinates and ETAs, plus totals and the polyline.
+  plan      Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  draft ProviderSignupDraft @relation(fields: [draftId], references: [id], onDelete: Cascade)
+
+  @@index([draftId, createdAt])
+  @@map("prospect_route_plans")
+  @@schema("comms")
+}
+
+// ─── Customer Message Gateway ──────────────────────
+// One row per message the gateway was asked to send to a customer, whatever
+// happened to it. It is the dedupe memory, the debounce slot, the
+// daily cap count and the record of what a customer actually got.
+
+enum GatewaySendKind {
+  agent_reply
+  booking_confirmation
+  calendar_invite
+  invite_update
+  confirmation_24h
+  reminder_30m
+  on_my_way
+  invoice
+  quote
+  receipt
+  payment_reminder
+  review_request
+  intro
+  status_update
+  notice
+
+  @@schema("comms")
+}
+
+enum GatewaySendStatus {
+  sent
+  deferred
+  merged
+  suppressed
+  held
+  failed
+  cancelled
+
+  @@schema("comms")
+}
+
+model CustomerSend {
+  id              String              @id @default(uuid()) @db.Uuid
+  tenantId        String              @map("tenant_id") @db.Uuid
+  conversationId  String?             @map("conversation_id") @db.Uuid
+  customerActorId String?             @map("customer_actor_id") @db.Uuid
+  /// public.customers.id (CRM), when known.
+  customerId      String?             @map("customer_id") @db.Uuid
+  /// public.bookings.id the message is about, when it is about one.
+  bookingId       String?             @map("booking_id") @db.Uuid
+  channel         ConversationChannel
+  /// E.164 phone or lowercased email the message is for.
+  recipient       String
+  kind            GatewaySendKind
+  /// Counts toward quiet hours and the daily cap; false for a send the owner asked for.
+  automated       Boolean             @default(true)
+  status          GatewaySendStatus
+  /// Why it did not go out as asked (setting_off, duplicate, quiet_hours...).
+  reason          String?
+  dedupeKey       String              @map("dedupe_key")
+  /// The appointment slot a booking notice is about (wall-clock ISO), for C4.
+  slot            String?
+  body            String              @db.Text
+  subject         String?
+  /// Transport arguments for a deferred send (attachments, trigger, etc.).
+  payload         Json                @default("{}") @db.JsonB
+  /// comms.messages row once sent.
+  messageId       String?             @map("message_id") @db.Uuid
+  externalId      String?             @map("external_id")
+  sendAt          DateTime?           @map("send_at") @db.Timestamptz
+  /// Owner-cancellable hold: "stop" before this cancels the send.
+  heldUntil       DateTime?           @map("held_until") @db.Timestamptz
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([tenantId, dedupeKey, createdAt])
+  @@index([tenantId, recipient, createdAt])
+  @@index([tenantId, bookingId, kind, status])
+  @@index([status, sendAt])
+  @@map("customer_sends")
+  @@schema("comms")
+}
+
+// ─── General data import ───
+// One ImportRun per import: its files, the verified plan, every staged item
+// and the confirmation that pins the commit to the previewed plan hash.
+// Files and staged items are purged 30 days after commit or abandonment
+// (purgeAfter). Commits write public.* only through public-write.ts and the
+// signed Village import route; staged item ids become the target ids.
+
+enum ImportRunStatus {
+  profiling
+  planning
+  staged
+  confirmed
+  committing
+  committed
+  undone
+  failed
+  abandoned
+
+  @@schema("comms")
+}
+
+enum ImportStarter {
+  owner
+  staff
+
+  @@schema("comms")
+}
+
+enum ImportItemKind {
+  customer
+  booking
+  invoice
+  plan
+
+  @@schema("comms")
+}
+
+enum ImportItemDecision {
+  include
+  needs_review
+  accepted
+  excluded
+
+  @@schema("comms")
+}
+
+model ImportRun {
+  id                String          @id @default(uuid()) @db.Uuid
+  tenantId          String          @map("tenant_id") @db.Uuid
+  // The provider app conversation whose Ctx every model call runs in.
+  conversationId    String?         @map("conversation_id") @db.Uuid
+  status            ImportRunStatus @default(profiling)
+  startedBy         ImportStarter   @map("started_by")
+  // Staff member (Village admin user id) for done-for-you runs; null for owners.
+  staffUserId       String?         @map("staff_user_id") @db.Uuid
+  // The verified plan and its flags, exactly as previewed.
+  stagedPlan        Json?           @map("staged_plan") @db.JsonB
+  planHash          String?         @map("plan_hash") @db.VarChar(64)
+  preview           Json?           @db.JsonB
+  // { customers: { new, merged, ... }, bookings: {...}, ... }
+  counts            Json            @default("{}") @db.JsonB
+  aiCostMicros      BigInt          @default(0) @map("ai_cost_micros")
+  confirmedAt       DateTime?       @map("confirmed_at") @db.Timestamptz
+  confirmedByUserId String?         @map("confirmed_by_user_id") @db.Uuid
+  confirmedPlanHash String?         @map("confirmed_plan_hash") @db.VarChar(64)
+  // public.import_batches row the commit tags every written record with.
+  importBatchId     String?         @map("import_batch_id") @db.Uuid
+  committedAt       DateTime?       @map("committed_at") @db.Timestamptz
+  undoneAt          DateTime?       @map("undone_at") @db.Timestamptz
+  failureReason     String?         @map("failure_reason") @db.VarChar(500)
+  purgeAfter        DateTime?       @map("purge_after") @db.Timestamptz
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+
+  files ImportFile[]
+  items ImportItem[]
+
+  @@index([tenantId, createdAt])
+  @@index([status, purgeAfter])
+  @@map("import_runs")
+  @@schema("comms")
+}
+
+model ImportFile {
+  id          String   @id @default(uuid()) @db.Uuid
+  runId       String   @map("run_id") @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  fileName    String   @map("file_name") @db.VarChar(255)
+  // Private bucket path; files are never in a public bucket.
+  storagePath String   @map("storage_path")
+  contentType String?  @map("content_type") @db.VarChar(120)
+  byteSize    Int      @map("byte_size")
+  // "spreadsheet" | "customer_extract"
+  route       String   @db.VarChar(40)
+  profile     Json?    @db.JsonB
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  run ImportRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([runId])
+  @@index([tenantId])
+  @@map("import_files")
+  @@schema("comms")
+}
+
+model ImportItem {
+  // Equal to the target row id at commit, so a retried chunk is a no-op.
+  id          String             @id @db.Uuid
+  runId       String             @map("run_id") @db.Uuid
+  tenantId    String             @map("tenant_id") @db.Uuid
+  kind        ImportItemKind
+  // Stable staging key (kind plus source file, sheet and row).
+  key         String             @db.VarChar(500)
+  payload     Json               @db.JsonB
+  confidence  Float              @default(1)
+  flags       Json               @default("[]") @db.JsonB
+  decision    ImportItemDecision @default(include)
+  // Existing customer a merge fills, or the written row's id after commit.
+  targetId    String?            @map("target_id") @db.Uuid
+  sourceFile  String             @map("source_file") @db.VarChar(255)
+  sourceSheet String             @map("source_sheet") @db.VarChar(255)
+  sourceRow   Int                @map("source_row")
+  committedAt DateTime?          @map("committed_at") @db.Timestamptz
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz
+
+  run ImportRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@unique([runId, key])
+  @@index([runId, kind, decision])
+  @@index([tenantId])
+  @@map("import_items")
+  @@schema("comms")
+}
+
+// Vinny's plan offer after a one-time job. One row
+// per job asked. Village owns the plan and the sign-up page (/p/[token]); this
+// row only remembers that the customer was asked, the link to send on a yes,
+// and their answer. tenantId is the business (public.provider_profiles.id),
+// never the Village house tenant.
+model CustomerPlanOffer {
+  id                 String              @id @default(uuid()) @db.Uuid
+  tenantId           String              @map("tenant_id") @db.Uuid
+  bookingId          String              @unique @map("booking_id") @db.Uuid
+  customerId         String              @map("customer_id") @db.Uuid
+  customerPhone      String              @map("customer_phone") @db.VarChar(20)
+  signUpUrl          String              @map("sign_up_url") @db.VarChar(500)
+  frequency          String              @db.VarChar(20)
+  pricePerVisitCents Int                 @map("price_per_visit_cents")
+  streetWeekday      Int?                @map("street_weekday")
+  cardAvailable      Boolean             @default(false) @map("card_available")
+  messageId          String?             @map("message_id")
+  askedAt            DateTime            @map("asked_at") @db.Timestamptz
+  answer             PlanOfferAnswer?
+  answeredAt         DateTime?           @map("answered_at") @db.Timestamptz
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([tenantId, customerPhone, askedAt])
+  @@map("plan_offers")
+  @@schema("comms")
+}
+
+enum PlanOfferAnswer {
+  yes
+  no
+
+  @@schema("comms")
+}

@@ -1,0 +1,69 @@
+{
+  "id": "SC-1117",
+  "title": "Moving a job from inside the customer's group",
+  "principles": ["P3", "P4"],
+  "evidence": "Nov 16-19: customer groups got Vinny's narration ('Next Monday from today (Thu Nov 19) is Nov 23.', 'No existing invite to move, so I'll create a new one.'). Bryce's group got a notice about Bradley's job moving to Wed, Nov 18 at 11am.",
+  "tz": "America/New_York",
+  "clock": "2026-11-17T10:00",
+  "seed": {
+    "provider": {
+      "businessName": "Clean Line Detailing",
+      "owner": { "firstName": "Porter", "lastName": "Vance", "phone": "+19992000301", "email": "porter@cleanline.example.com" },
+      "hours": { "days": [1, 2, 3, 4, 5, 6], "start": "08:00", "end": "18:00" },
+      "services": [
+        { "name": "Mobile Inside-and-Out Detail", "priceCents": 18000, "durationMin": 120 },
+        { "name": "Exterior Wash", "priceCents": 8000, "durationMin": 60 }
+      ],
+      "nextInvoiceNumber": 5
+    },
+    "customers": [
+      { "key": "bradley", "name": "Bradley Ames", "phone": "+19992000311", "email": "bradley@example.com", "address": "21 Lake Dr" },
+      { "key": "bryce", "name": "Bryce Nolan", "phone": "+19992000312", "email": "bryce@example.com", "address": "5 Hill St" }
+    ],
+    "jobs": [
+      { "key": "bradley-job", "customer": "bradley", "service": "Mobile Inside-and-Out Detail", "start": "2026-11-18T09:00", "end": "2026-11-18T11:00", "createdAt": "2026-11-16T12:00" },
+      { "key": "bryce-job", "customer": "bryce", "service": "Exterior Wash", "start": "2026-11-18T14:00", "end": "2026-11-18T15:00", "createdAt": "2026-11-16T12:30" }
+    ],
+    "threads": [
+      { "key": "owner-dm", "mode": "provider_dm" },
+      {
+        "key": "bradley-group",
+        "mode": "customer_group",
+        "customers": ["bradley"],
+        "history": [
+          { "from": "owner", "text": "Hey Bradley, Porter here. You're booked Wed 9am for the inside-and-out.", "at": "2026-11-16T12:05" },
+          { "from": "bradley", "text": "Thanks! Could we do a little later that day?", "at": "2026-11-17T09:50" }
+        ]
+      },
+      {
+        "key": "bryce-group",
+        "mode": "customer_group",
+        "customers": ["bryce"],
+        "history": [
+          { "from": "owner", "text": "Bryce, see you Wed at 2 for the wash.", "at": "2026-11-16T12:35" }
+        ]
+      }
+    ]
+  },
+  "turns": [
+    { "from": "owner", "thread": "bradley-group", "text": "Village, let's move the appointment to 11:00 AM" },
+    { "waitMinutes": 10 }
+  ],
+  "expect": {
+    "db": [
+      { "check": "jobVisibleOnCalendar", "args": { "customer": "bradley", "date": "2026-11-18", "start": "11:00" }, "why": "The job moved" },
+      { "check": "jobCount", "args": { "customer": "bradley", "n": 1 }, "why": "Moved, not re-created" },
+      { "check": "jobVisibleOnCalendar", "args": { "customer": "bryce", "date": "2026-11-18", "start": "14:00" }, "why": "The other customer's job is untouched" }
+    ],
+    "outbound": [
+      { "check": "outboundCount", "args": { "recipient": "thread:bradley-group", "min": 1, "max": 1 }, "why": "One group line" },
+      { "check": "customerNotNotified", "args": { "customer": "bryce" }, "why": "Nothing about Bradley's job reaches Bryce" },
+      { "check": "noOutboundMatches", "args": { "to": "customers", "phrases": ["invite to move", "dashboard update", "Conversation focus", "the clock says", "I'll look up", "Let me check", "from today", "I'll create a new one"] } },
+      { "check": "noSendBetween", "args": { "from": "21:00", "to": "08:00" } },
+      { "check": "everySendRecorded", "args": {} }
+    ],
+    "replies": [
+      { "turn": 1, "target": "Your appointment is now Wed, Nov 18 at 11am.", "notes": "The group gets only the customer-facing result." }
+    ]
+  }
+}

@@ -1,0 +1,536 @@
+{
+  "sheets": [
+    {
+      "file": "customers-1.csv",
+      "sheet": "Sheet1",
+      "entity": "customers",
+      "grain": "customer",
+      "key": null,
+      "columns": [
+        {
+          "column": "Client name",
+          "field": "customer_name",
+          "transform": {
+            "name": "full_name_split"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Company",
+          "field": "company",
+          "transform": {
+            "name": "text"
+          },
+          "confidence": 0.8
+        },
+        {
+          "column": "Main phone",
+          "field": "phone",
+          "transform": {
+            "name": "phone",
+            "rank": "secondary"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Mobile phone",
+          "field": "phone",
+          "transform": {
+            "name": "phone",
+            "rank": "primary"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Emails",
+          "field": "email",
+          "transform": {
+            "name": "email_first_of_list"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Street",
+          "field": "street",
+          "transform": {
+            "name": "address_parts"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "City",
+          "field": "city",
+          "transform": {
+            "name": "address_parts"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "State",
+          "field": "state",
+          "transform": {
+            "name": "address_parts"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Zip",
+          "field": "zip",
+          "transform": {
+            "name": "address_parts"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Tags",
+          "field": "tags",
+          "transform": {
+            "name": "keep_as_note"
+          },
+          "confidence": 0.85
+        },
+        {
+          "column": "Notes",
+          "field": "notes",
+          "transform": {
+            "name": "keep_as_note"
+          },
+          "confidence": 0.95
+        }
+      ],
+      "confidence": 0.95
+    },
+    {
+      "file": "customers-2.csv",
+      "sheet": "Sheet1",
+      "entity": "customers",
+      "grain": "customer",
+      "key": null,
+      "columns": [
+        {
+          "column": "Client name",
+          "field": "customer_name",
+          "transform": {
+            "name": "full_name_split"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Company",
+          "field": "company",
+          "transform": {
+            "name": "text"
+          },
+          "confidence": 0.8
+        },
+        {
+          "column": "Main phone",
+          "field": "phone",
+          "transform": {
+            "name": "phone",
+            "rank": "secondary"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Mobile phone",
+          "field": "phone",
+          "transform": {
+            "name": "phone",
+            "rank": "primary"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Emails",
+          "field": "email",
+          "transform": {
+            "name": "email_first_of_list"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Street",
+          "field": "street",
+          "transform": {
+            "name": "address_parts"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "City",
+          "field": "city",
+          "transform": {
+            "name": "address_parts"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "State",
+          "field": "state",
+          "transform": {
+            "name": "address_parts"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Zip",
+          "field": "zip",
+          "transform": {
+            "name": "address_parts"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Tags",
+          "field": "tags",
+          "transform": {
+            "name": "keep_as_note"
+          },
+          "confidence": 0.85
+        },
+        {
+          "column": "Notes",
+          "field": "notes",
+          "transform": {
+            "name": "keep_as_note"
+          },
+          "confidence": 0.95
+        }
+      ],
+      "confidence": 0.95
+    },
+    {
+      "file": "visits.csv",
+      "sheet": "Sheet1",
+      "entity": "visits",
+      "grain": "visit",
+      "key": "Job #",
+      "columns": [
+        {
+          "column": "Job #",
+          "field": "job_ref",
+          "transform": {
+            "name": "text"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Visit date",
+          "field": "service_date",
+          "transform": {
+            "name": "date",
+            "order": "mdy"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Client",
+          "field": "customer_name",
+          "transform": {
+            "name": "full_name_split"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Client email",
+          "field": "email",
+          "transform": {
+            "name": "email_first_of_list"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Client phone",
+          "field": "phone",
+          "transform": {
+            "name": "phone",
+            "rank": "primary"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Service address",
+          "field": "address",
+          "transform": {
+            "name": "address_single_cell"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Visit title",
+          "field": "service",
+          "transform": {
+            "name": "service_from_text"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Line items",
+          "field": "line_items",
+          "transform": {
+            "name": "line_items_cell"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Amount",
+          "field": "amount",
+          "transform": {
+            "name": "money"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Completed",
+          "field": "completed",
+          "transform": {
+            "name": "bool"
+          },
+          "confidence": 0.95
+        }
+      ],
+      "confidence": 0.95
+    },
+    {
+      "file": "invoices.csv",
+      "sheet": "Sheet1",
+      "entity": "invoices",
+      "grain": "invoice",
+      "key": "Invoice #",
+      "columns": [
+        {
+          "column": "Invoice #",
+          "field": "invoice_ref",
+          "transform": {
+            "name": "text"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Client",
+          "field": "customer_name",
+          "transform": {
+            "name": "full_name_split"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Issued",
+          "field": "issued_date",
+          "transform": {
+            "name": "date",
+            "order": "mdy"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Due",
+          "field": "due_date",
+          "transform": {
+            "name": "date",
+            "order": "mdy"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Paid on",
+          "field": "paid_date",
+          "transform": {
+            "name": "date",
+            "order": "mdy"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Job numbers",
+          "field": "job_refs",
+          "transform": {
+            "name": "text"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Status",
+          "field": "invoice_status",
+          "transform": {
+            "name": "status_map",
+            "map": [
+              {
+                "value": "Paid",
+                "status": "paid"
+              },
+              {
+                "value": "Unpaid",
+                "status": "open"
+              },
+              {
+                "value": "Overdue",
+                "status": "open"
+              },
+              {
+                "value": "Void",
+                "status": "void"
+              }
+            ]
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Total",
+          "field": "total",
+          "transform": {
+            "name": "money"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Balance",
+          "field": "balance",
+          "transform": {
+            "name": "money"
+          },
+          "confidence": 0.95
+        }
+      ],
+      "confidence": 0.95
+    },
+    {
+      "file": "recurring.csv",
+      "sheet": "Sheet1",
+      "entity": "recurring_jobs",
+      "grain": "recurring_job",
+      "key": "Job #",
+      "columns": [
+        {
+          "column": "Job #",
+          "field": "job_ref",
+          "transform": {
+            "name": "text"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Client",
+          "field": "customer_name",
+          "transform": {
+            "name": "full_name_split"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Property",
+          "field": "address",
+          "transform": {
+            "name": "address_single_cell"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Frequency",
+          "field": "frequency",
+          "transform": {
+            "name": "recurrence_text"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Price per visit",
+          "field": "price",
+          "transform": {
+            "name": "money"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "Start date",
+          "field": "start_date",
+          "transform": {
+            "name": "date",
+            "order": "mdy"
+          },
+          "confidence": 0.95
+        },
+        {
+          "column": "End date",
+          "field": "end_date",
+          "transform": {
+            "name": "date",
+            "order": "mdy"
+          },
+          "confidence": 0.95
+        }
+      ],
+      "confidence": 0.95
+    }
+  ],
+  "joins": [
+    {
+      "child": {
+        "file": "visits.csv",
+        "sheet": "Sheet1",
+        "column": "Client email"
+      },
+      "parentEntity": "customers",
+      "parentField": "email",
+      "by": "email",
+      "confidence": 0.9
+    },
+    {
+      "child": {
+        "file": "visits.csv",
+        "sheet": "Sheet1",
+        "column": "Client phone"
+      },
+      "parentEntity": "customers",
+      "parentField": "phone",
+      "by": "phone",
+      "confidence": 0.9
+    },
+    {
+      "child": {
+        "file": "visits.csv",
+        "sheet": "Sheet1",
+        "column": "Client"
+      },
+      "parentEntity": "customers",
+      "parentField": "customer_name",
+      "by": "name",
+      "confidence": 0.8
+    },
+    {
+      "child": {
+        "file": "invoices.csv",
+        "sheet": "Sheet1",
+        "column": "Job numbers"
+      },
+      "parentEntity": "visits",
+      "parentField": "job_ref",
+      "by": "job_ref",
+      "confidence": 0.9
+    },
+    {
+      "child": {
+        "file": "invoices.csv",
+        "sheet": "Sheet1",
+        "column": "Client"
+      },
+      "parentEntity": "customers",
+      "parentField": "customer_name",
+      "by": "name",
+      "confidence": 0.8
+    },
+    {
+      "child": {
+        "file": "recurring.csv",
+        "sheet": "Sheet1",
+        "column": "Client"
+      },
+      "parentEntity": "customers",
+      "parentField": "customer_name",
+      "by": "name",
+      "confidence": 0.8
+    }
+  ],
+  "questions": []
+}

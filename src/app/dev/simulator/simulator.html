@@ -1,0 +1,2057 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Village Simulator</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --fg: #1d1d1f;
+  --fg-muted: #6e6e73;
+  --fg-soft: #86868b;
+  --hairline: #d2d2d7;
+  --hairline-strong: #b0b0b5;
+  --surface: #f5f5f7;
+  --surface-hover: #ececef;
+  --accent: #1c8041;
+  --accent-soft: #e8f3ec;
+  --warn: #a8590e;
+  --warn-soft: #fff4e6;
+  --info: #5b3ec4;
+  --info-soft: #f0eafe;
+  --danger: #c4143e;
+  --danger-soft: #fce8ed;
+  --radius-sm: 6px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; }
+body {
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--fg);
+  background: var(--surface);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+.app {
+  display: grid;
+  grid-template-rows: 56px 1fr;
+  height: 100vh;
+}
+
+/* Topbar */
+.topbar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 24px;
+  padding: 0 20px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--hairline);
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-weight: 600; letter-spacing: -0.01em; font-size: 15px;
+}
+.brand-mark {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px;
+  border-radius: 7px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700; font-size: 13px;
+}
+.brand-sub {
+  color: var(--fg-muted); font-weight: 400; font-size: 12px;
+  padding-left: 10px; border-left: 1px solid var(--hairline); margin-left: 4px;
+}
+.topbar-controls {
+  display: flex; align-items: center; gap: 10px;
+}
+
+/* View tabs (Conversations / Profile) */
+.view-tabs {
+  display: inline-flex;
+  background: var(--surface);
+  border-radius: 999px;
+  padding: 3px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.view-tab {
+  appearance: none; background: transparent; border: 0;
+  border-radius: 999px; padding: 5px 14px;
+  font: inherit; color: var(--fg-muted); cursor: pointer;
+  letter-spacing: 0.02em;
+  transition: background 120ms ease, color 120ms ease;
+}
+.view-tab:hover { color: var(--fg); }
+.view-tab.active {
+  background: var(--bg); color: var(--fg);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.08), 0 0 0 0.5px rgba(0,0,0,0.04);
+}
+
+/* Backend mode toggle */
+.mode-toggle {
+  display: inline-flex;
+  background: var(--surface);
+  border-radius: 999px;
+  padding: 3px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.mode-btn {
+  appearance: none; background: transparent; border: 0;
+  border-radius: 999px; padding: 5px 12px;
+  font: inherit; color: var(--fg-muted); cursor: pointer;
+  letter-spacing: 0.02em;
+  transition: background 120ms ease, color 120ms ease;
+}
+.mode-btn:hover { color: var(--fg); }
+.mode-btn.active {
+  background: var(--bg); color: var(--fg);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.08), 0 0 0 0.5px rgba(0,0,0,0.04);
+}
+.mode-btn.live { color: var(--danger); }
+.mode-btn.live.active { color: var(--danger); }
+
+.scenario-select {
+  appearance: none;
+  background: var(--bg);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  padding: 6px 30px 6px 14px;
+  font: inherit; font-size: 12.5px; font-weight: 500;
+  color: var(--fg);
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%236e6e73' d='M5 6 0 0h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+.btn {
+  appearance: none;
+  background: var(--bg);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font: inherit; font-size: 12.5px; font-weight: 500;
+  color: var(--fg);
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+.btn:hover { background: var(--surface); }
+.btn-danger { color: var(--danger); border-color: var(--danger-soft); }
+.btn-danger:hover { background: var(--danger-soft); }
+
+/* Main layout: left sidebar + center conversation panes + right trace panel */
+.main {
+  display: grid;
+  grid-template-columns: 240px 1fr 360px;
+  gap: 0;
+  overflow: hidden;
+  background: var(--bg);
+}
+.main.trace-collapsed { grid-template-columns: 240px 1fr 0; }
+
+/* Profile tab (mock provider profile page) */
+.profile-workspace {
+  display: none;
+  overflow-y: auto;
+  background: var(--surface);
+  padding: 24px;
+}
+.profile-workspace.active,
+.inbox-workspace.active { display: block; }
+.inbox-workspace {
+  display: none;
+  overflow-y: auto;
+  background: var(--surface);
+  padding: 24px;
+}
+.conversations-workspace { display: contents; }
+.conversations-workspace.hidden { display: none; }
+
+.profile-header {
+  max-width: 720px;
+  margin: 0 auto 24px;
+}
+.profile-header h1 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.profile-header p {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.profile-controls {
+  max-width: 720px;
+  margin: 0 auto 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.profile-controls label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.profile-select {
+  appearance: none;
+  background: var(--bg);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 13px;
+  min-width: 200px;
+}
+
+.profile-grid {
+  max-width: 720px;
+  margin: 0 auto;
+  display: grid;
+  gap: 16px;
+}
+.profile-card {
+  background: var(--bg);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+.profile-card-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.profile-card-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 16px;
+}
+.profile-card-title {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 0 0 2px;
+}
+.profile-card-sub {
+  font-size: 12px;
+  color: var(--fg-muted);
+  margin: 0;
+}
+
+.contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.btn-contact {
+  appearance: none;
+  background: var(--bg);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--fg);
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+.btn-contact:hover { background: var(--surface); border-color: var(--hairline-strong); }
+.btn-contact.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.btn-contact.primary:hover { filter: brightness(0.95); }
+
+.contact-meta {
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 12px;
+  color: var(--fg-muted);
+  line-height: 1.5;
+}
+.contact-meta code {
+  font-family: var(--mono);
+  font-size: 11px;
+  background: var(--bg);
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: var(--fg);
+  word-break: break-all;
+}
+.contact-meta .mono-block {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--fg);
+  word-break: break-all;
+}
+.profile-note {
+  max-width: 720px;
+  margin: 16px auto 0;
+  font-size: 12px;
+  color: var(--fg-soft);
+  line-height: 1.5;
+}
+.profile-empty {
+  max-width: 720px;
+  margin: 40px auto;
+  text-align: center;
+  color: var(--fg-muted);
+}
+.profile-error {
+  color: var(--danger);
+  font-size: 13px;
+  margin-top: 8px;
+}
+
+/* Left sidebar: mode + participants */
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--hairline);
+  overflow-y: auto;
+  padding: 16px 14px;
+}
+.sb-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fg-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0 0 8px 4px;
+}
+.sb-section { margin-bottom: 20px; }
+
+.mode-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  appearance: none;
+  background: var(--bg);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg);
+  cursor: pointer;
+  margin-bottom: 6px;
+  text-align: left;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+.mode-pill:hover { border-color: var(--hairline-strong); }
+.mode-pill.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.mode-pill-count {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--fg-soft);
+  font-variant-numeric: tabular-nums;
+  background: var(--surface);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.mode-pill.active .mode-pill-count {
+  background: rgba(28, 128, 65, 0.12);
+  color: var(--accent);
+}
+
+.actor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-bottom: 2px;
+  font-size: 13px;
+}
+.actor:hover { background: var(--surface-hover); }
+.actor-avatar {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 600;
+  color: #fff;
+  flex-shrink: 0;
+}
+.av-provider { background: var(--accent); }
+.av-homeowner { background: var(--warn); }
+.av-crew { background: #1e57c8; }
+.av-parent { background: var(--info); }
+.av-ai { background: var(--fg); }
+.actor-meta { display: flex; flex-direction: column; min-width: 0; }
+.actor-name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.actor-role { font-size: 11px; color: var(--fg-muted); }
+
+/* Center: conversation panes */
+.panes {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  background: var(--bg);
+}
+.panes::-webkit-scrollbar { height: 6px; }
+.panes::-webkit-scrollbar-thumb { background: var(--hairline); border-radius: 3px; }
+
+.pane {
+  flex: 0 0 380px;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--hairline);
+  scroll-snap-align: start;
+  background: var(--bg);
+}
+.pane:last-child { border-right: 0; }
+
+.pane-head {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--hairline);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg);
+  flex-shrink: 0;
+}
+.pane-head .actor-avatar { width: 32px; height: 32px; font-size: 12px; }
+.pane-head-info { display: flex; flex-direction: column; min-width: 0; }
+.pane-head-name { font-weight: 600; font-size: 14px; }
+.pane-head-meta { font-size: 11px; color: var(--fg-muted); }
+.pane-head-channel {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--fg-muted);
+  background: var(--surface);
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.thread {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--surface);
+}
+.thread::-webkit-scrollbar { width: 6px; }
+.thread::-webkit-scrollbar-thumb { background: var(--hairline); border-radius: 3px; }
+
+.bubble {
+  max-width: 88%;
+  padding: 8px 12px;
+  border-radius: 16px;
+  font-size: 13.5px;
+  line-height: 1.4;
+  word-wrap: break-word;
+  position: relative;
+}
+.bubble.inbound {
+  align-self: flex-start;
+  background: var(--bg);
+  border: 1px solid var(--hairline);
+  border-bottom-left-radius: 4px;
+}
+.bubble.outbound {
+  align-self: flex-end;
+  background: var(--accent);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+.bubble.ai {
+  align-self: flex-start;
+  background: var(--bg);
+  border: 1px solid var(--hairline);
+  color: var(--fg);
+  border-bottom-left-radius: 4px;
+  font-style: normal;
+}
+.bubble.system {
+  align-self: center;
+  background: transparent;
+  color: var(--fg-soft);
+  font-size: 11px;
+  padding: 4px 8px;
+}
+.bubble.error {
+  align-self: center;
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid rgba(196, 20, 62, 0.2);
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 6px 12px;
+}
+.bubble-meta {
+  font-size: 10.5px;
+  color: var(--fg-soft);
+  margin: 0 6px;
+  align-self: flex-end;
+}
+.bubble.outbound + .bubble-meta { align-self: flex-end; }
+.bubble.inbound + .bubble-meta { align-self: flex-start; }
+
+.composer {
+  border-top: 1px solid var(--hairline);
+  padding: 10px 12px;
+  background: var(--bg);
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+.composer textarea {
+  flex: 1;
+  appearance: none;
+  border: 1px solid var(--hairline);
+  border-radius: 18px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 14px;
+  background: var(--surface);
+  resize: none;
+  outline: none;
+  min-height: 36px;
+  max-height: 120px;
+  line-height: 1.4;
+}
+.composer textarea:focus { border-color: var(--accent); background: var(--bg); }
+.send-btn {
+  appearance: none;
+  background: var(--accent);
+  border: 0;
+  color: #fff;
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 120ms ease;
+}
+.send-btn:hover { background: #156a35; }
+.send-btn:disabled { background: var(--hairline); cursor: not-allowed; }
+.pane.observer .composer { background: var(--surface); }
+.pane.observer .composer textarea { background: var(--bg); color: var(--fg-muted); }
+.pane.observer-tag {
+  font-size: 10px;
+  color: var(--fg-muted);
+  padding: 4px 14px;
+  background: var(--surface);
+  border-top: 1px solid var(--hairline);
+}
+
+/* Right: trace panel */
+.trace {
+  background: #fafafa;
+  border-left: 1px solid var(--hairline);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.trace::-webkit-scrollbar { width: 6px; }
+.trace::-webkit-scrollbar-thumb { background: var(--hairline); border-radius: 3px; }
+.trace-head {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg);
+  flex-shrink: 0;
+}
+.trace-title { font-size: 13px; font-weight: 600; }
+.trace-body { padding: 12px 14px; flex: 1; overflow-y: auto; }
+
+.trace-entry {
+  background: var(--bg);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+.trace-entry-head {
+  padding: 8px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  font-size: 12px;
+}
+.trace-entry-head:hover { background: var(--surface); }
+.trace-turn-id {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--fg-muted);
+  background: var(--surface);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.trace-actor { font-weight: 600; }
+.trace-copy {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  color: var(--fg-soft);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.trace-copy:hover { background: var(--surface); color: var(--fg); }
+.trace-copy.copied { color: var(--accent); }
+.trace-entry-body {
+  padding: 0 12px 12px;
+  border-top: 1px solid var(--hairline);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.5;
+  display: none;
+}
+.trace-entry.expanded .trace-entry-body { display: block; }
+.trace-section { margin-top: 10px; }
+.trace-section-label {
+  font-family: var(--font);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--fg-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 4px;
+}
+.trace-kv { display: grid; grid-template-columns: 90px 1fr; gap: 4px 8px; }
+.trace-key { color: var(--fg-muted); }
+.trace-val { word-break: break-all; }
+.trace-pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: var(--surface);
+  padding: 6px 8px;
+  border-radius: 4px;
+  margin: 2px 0;
+}
+.trace-tool {
+  background: var(--surface);
+  padding: 6px 8px;
+  border-radius: 4px;
+  margin-bottom: 4px;
+}
+.trace-tool-name { color: var(--accent); font-weight: 600; }
+.trace-tool-args { font-size: 10.5px; color: var(--fg-muted); margin-top: 2px; }
+.trace-empty {
+  text-align: center;
+  color: var(--fg-soft);
+  padding: 40px 20px;
+  font-size: 12.5px;
+}
+
+.trace-toggle {
+  appearance: none;
+  background: transparent;
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font: inherit; font-size: 11px; color: var(--fg-muted);
+  cursor: pointer;
+}
+.trace-toggle:hover { color: var(--fg); border-color: var(--hairline-strong); }
+
+/* Empty state */
+.empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 40px;
+  color: var(--fg-muted);
+}
+.empty h2 { font-size: 17px; margin: 0 0 8px; font-weight: 600; letter-spacing: -0.01em; color: var(--fg); }
+.empty p { margin: 0; max-width: 320px; font-size: 13.5px; }
+
+/* Tooltips for backend mode */
+.mode-tooltip {
+  position: relative;
+}
+.mode-tooltip:hover::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  background: var(--fg);
+  color: #fff;
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+  z-index: 100;
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">V</span>
+      Village Comms
+      <span class="brand-sub">Simulator</span>
+    </div>
+    <div class="view-tabs">
+      <button class="view-tab active" data-view="conversations">Conversations</button>
+      <button class="view-tab" data-view="inbox">Inbox</button>
+      <button class="view-tab" data-view="profile">Profile</button>
+    </div>
+    <div class="topbar-controls">
+      <select class="scenario-select" id="scenario-select">
+        <option value="">— Load scenario —</option>
+        <option value="solo">Solo provider (Mike's Plumbing)</option>
+        <option value="crew">Provider with crew (Mike + 2 crew)</option>
+        <option value="minor">Minor provider with parent</option>
+      </select>
+      <button class="btn" id="reseed-btn">Reseed</button>
+      <button class="btn btn-danger" id="wipe-btn">Wipe</button>
+      <div class="mode-toggle mode-tooltip" data-tooltip="Mock: in-browser only. Real: full backend pipeline (dev sink, no actual SMS).">
+        <button class="mode-btn active" data-mode="mock">Mock</button>
+        <button class="mode-btn" data-mode="real">Real</button>
+        <button class="mode-btn live" data-mode="blooio" disabled>Blooio Live</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="conversations-workspace" id="conversations-workspace">
+  <div class="main">
+    <aside class="sidebar">
+      <div class="sb-section">
+        <div class="sb-label">Conversation modes</div>
+        <button class="mode-pill active" data-conv-mode="provider_dm">
+          Provider DM <span class="mode-pill-count" id="count-provider_dm">0</span>
+        </button>
+        <button class="mode-pill" data-conv-mode="homeowner_dm">
+          Homeowner DM <span class="mode-pill-count" id="count-homeowner_dm">0</span>
+        </button>
+        <button class="mode-pill" data-conv-mode="crew_dm">
+          Crew DM <span class="mode-pill-count" id="count-crew_dm">0</span>
+        </button>
+        <button class="mode-pill" data-conv-mode="parent_dm">
+          Parent DM <span class="mode-pill-count" id="count-parent_dm">0</span>
+        </button>
+        <button class="mode-pill" data-conv-mode="customer_group">
+          Customer group <span class="mode-pill-count" id="count-customer_group">0</span>
+        </button>
+        <button class="mode-pill" data-conv-mode="team_group">
+          Team group <span class="mode-pill-count" id="count-team_group">0</span>
+        </button>
+      </div>
+
+      <div class="sb-section">
+        <div class="sb-label">Active actors</div>
+        <div id="actor-list"></div>
+      </div>
+    </aside>
+
+    <div class="panes" id="panes">
+      <div class="empty">
+        <h2>No active conversation</h2>
+        <p>Load a scenario from the dropdown above, then pick a conversation mode to start testing. Each participant in the conversation gets their own pane so you can watch all sides at once.</p>
+      </div>
+    </div>
+
+    <aside class="trace">
+      <div class="trace-head">
+        <span class="trace-title">Trace</span>
+        <button class="trace-toggle" id="trace-toggle-btn">Hide</button>
+      </div>
+      <div class="trace-body" id="trace-body">
+        <div class="trace-empty">
+          Trace entries appear here after each turn. Click any entry to expand. Use the copy button to grab the JSON for debugging.
+        </div>
+      </div>
+    </aside>
+  </div>
+  </div>
+
+  <div class="inbox-workspace" id="inbox-workspace">
+    <div class="profile-header">
+      <h1>Provider inbox (mock)</h1>
+      <p>Contact buttons for reaching customers and crew from the provider side. SMS opens a group text with Village on the thread; email CCs your Village inbox.</p>
+    </div>
+    <div class="profile-grid" id="inbox-grid">
+      <div class="profile-empty">Load a scenario to preview provider contact buttons.</div>
+    </div>
+  </div>
+
+  <div class="profile-workspace" id="profile-workspace">
+    <div class="profile-header">
+      <h1>Provider profile (mock)</h1>
+      <p>Contact buttons a customer would see on a provider's Village profile. SMS uses a shared Village number with a <code>VILLAGE-</code> token; email goes directly to that provider's own inbox.</p>
+    </div>
+
+    <div class="profile-controls">
+      <div>
+        <label for="profile-customer-select">Acting as customer</label><br>
+        <select class="profile-select" id="profile-customer-select">
+          <option value="">— Pick a homeowner —</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="profile-grid" id="profile-grid">
+      <div class="profile-empty">Load a scenario to preview provider contact buttons.</div>
+    </div>
+
+    <p class="profile-note">
+      On mobile, Text buttons open the native SMS app with the token pre-filled. Email opens a draft to the provider's Village inbox (no token needed). In <strong>Real</strong> backend mode, use <strong>Simulate send</strong> for SMS through the full pipeline.
+    </p>
+  </div>
+</div>
+
+<script>
+// ============================================================================
+// State
+// ============================================================================
+
+const state = {
+  tenants: [],            // [{id, name, slug}]
+  actors: [],             // [{id, kind, name, phone, email, tenantId?}]
+  conversations: [],      // [{id, tenantId, mode, participantIds: [actorId], messages: [...]}]
+  traces: [],             // [{id, conversationId, turnId, ctx, toolsAllowed, toolCalls, usage, response}]
+  activeMode: 'provider_dm',
+  activeConversationId: null,
+  backendMode: 'mock',
+  activeView: 'conversations',
+  dbProviders: [],        // [{id, label}] from /api/dev/tenant
+  profileCustomerId: null,
+  contactLinksCache: {},  // providerProfileId -> links payload
+};
+
+let turnCounter = 0;
+let messageCounter = 0;
+let conversationCounter = 0;
+
+// ============================================================================
+// Seed scenarios
+// ============================================================================
+
+function wipeAll() {
+  state.tenants = [];
+  state.actors = [];
+  state.conversations = [];
+  state.traces = [];
+  state.activeConversationId = null;
+  turnCounter = 0;
+  messageCounter = 0;
+  conversationCounter = 0;
+  renderAll();
+}
+
+function seedSolo() {
+  wipeAll();
+  const tenantId = id('tenant');
+  state.tenants.push({ id: tenantId, name: "Mike's Plumbing", slug: 'mikes-plumbing' });
+
+  const mike = makeActor('PROVIDER', "Mike Reilly", '+14045550101', 'mike@mikes-plumbing.example.com', tenantId);
+  const mary = makeActor('HOMEOWNER', "Mary Chen", '+14045550201', 'mary@example.com');
+  const bob = makeActor('HOMEOWNER', "Bob Henderson", '+14045550202', null);
+  const village = makeActor('AI', "Village", null, null);
+  state.actors.push(mike, mary, bob, village);
+
+  // Pre-seed a provider DM with one historical turn
+  makeConversation('provider_dm', tenantId, [mike.id, village.id], [
+    { actorId: mike.id, body: "what jobs do i have today" },
+    { actorId: village.id, body: "You've got two on the books: 9am at the Hendersons for a water heater check, and a 2pm at Mary's for a leaky faucet." },
+  ]);
+
+  // Pre-seed a homeowner DM
+  makeConversation('homeowner_dm', tenantId, [mary.id, village.id], [
+    { actorId: mary.id, body: "hi! my faucet is leaking, can you help?" },
+    { actorId: village.id, body: "Hi Mary! Sorry to hear that. What zip are you in, and is it dripping constantly or only when the tap is on?" },
+  ]);
+
+  renderAll();
+}
+
+function seedCrew() {
+  wipeAll();
+  const tenantId = id('tenant');
+  state.tenants.push({ id: tenantId, name: "Mike's Plumbing", slug: 'mikes-plumbing' });
+
+  const mike = makeActor('PROVIDER', "Mike Reilly", '+14045550101', 'mike@mikes-plumbing.example.com', tenantId);
+  const james = makeActor('CREW', "James Park", '+14045550111', null, tenantId);
+  const diego = makeActor('CREW', "Diego Ramirez", '+14045550112', null, tenantId);
+  const mary = makeActor('HOMEOWNER', "Mary Chen", '+14045550201', null);
+  const village = makeActor('AI', "Village", null, null);
+  state.actors.push(mike, james, diego, mary, village);
+
+  makeConversation('provider_dm', tenantId, [mike.id, village.id], [
+    { actorId: mike.id, body: "what's on tap today" },
+    { actorId: village.id, body: "Three jobs. James is on the 9am at the Hendersons, Diego's got the 11am drain clear at Mary's, and you're solo on the 2pm install at Wilson Place." },
+  ]);
+
+  makeConversation('crew_dm', tenantId, [james.id, village.id], [
+    { actorId: james.id, body: "where am i going first?" },
+    { actorId: village.id, body: "Henderson place at 9am — 1840 Habersham Rd. Customer is Bob, he'll be home. Gate code is 1492." },
+  ]);
+
+  makeConversation('team_group', tenantId, [mike.id, james.id, diego.id, village.id], [
+    { actorId: mike.id, body: "morning team. coffee on me if everyone finishes before 4" },
+    { actorId: james.id, body: "on it" },
+    { actorId: diego.id, body: "💪" },
+  ]);
+
+  renderAll();
+}
+
+function seedMinor() {
+  wipeAll();
+  const tenantId = id('tenant');
+  state.tenants.push({ id: tenantId, name: "Tommy's Lawn Care", slug: 'tommys-lawn' });
+
+  const tommy = makeActor('PROVIDER', "Tommy Walsh", '+14045550103', 'tommy@example.com', tenantId);
+  const lauren = makeActor('PARENT', "Lauren Walsh (mom)", '+14045550301', 'lauren@example.com');
+  const mary = makeActor('HOMEOWNER', "Mary Chen", '+14045550201', null);
+  const village = makeActor('AI', "Village", null, null);
+  state.actors.push(tommy, lauren, mary, village);
+
+  makeConversation('provider_dm', tenantId, [tommy.id, village.id], [
+    { actorId: tommy.id, body: "i finished the chen lawn" },
+    { actorId: village.id, body: "Nice. Want me to draft an invoice for $45?" },
+  ]);
+
+  makeConversation('parent_dm', tenantId, [lauren.id, village.id], [
+    { actorId: lauren.id, body: "how is tommy doing this week?" },
+    { actorId: village.id, body: "Tommy's had a busy week — 4 lawns mowed, about 6 hours of work, $180 gross. No complaints from customers." },
+  ]);
+
+  renderAll();
+}
+
+// ============================================================================
+// Mock agent
+// ============================================================================
+
+function generateMockResponse(conv, inboundActor, inboundBody) {
+  const provider = state.actors.find(a => a.kind === 'PROVIDER' && a.tenantId === conv.tenantId);
+  const village = state.actors.find(a => a.kind === 'AI');
+
+  const tools = composeToolsFor(conv.mode, inboundActor.kind);
+  const ctx = {
+    conversationId: conv.id,
+    mode: conv.mode,
+    channel: 'SMS',
+    tenantId: conv.tenantId,
+    actorId: inboundActor.id,
+    role: inboundActor.kind,
+    participants: conv.participantIds.map(pid => {
+      const a = state.actors.find(x => x.id === pid);
+      return { actorId: a.id, role: a.kind, name: a.name };
+    }),
+  };
+
+  const lower = inboundBody.toLowerCase();
+  let response = '';
+  let toolCalls = [];
+
+  // Provider mode responses
+  if (inboundActor.kind === 'PROVIDER') {
+    if (/jobs.+today|what.+today|on tap/.test(lower)) {
+      toolCalls.push({ name: 'lookup_jobs_today', args: {}, result: { count: 2 } });
+      response = "Two jobs today: 9am water heater check at the Hendersons, 2pm faucet repair at Mary's place.";
+    } else if (/draft.+quote|make.+quote|estimate/.test(lower)) {
+      toolCalls.push({ name: 'draft_quote', args: { customer: '?', amount: '?' }, result: { quoteId: 'q_draft_1' } });
+      response = "Drafted. Quote #q_draft_1: faucet replacement $450. Want me to send it?";
+    } else if (/who owes|unpaid|outstanding|ar /.test(lower)) {
+      toolCalls.push({ name: 'lookup_unpaid', args: {}, result: { count: 3 } });
+      response = "You've got 3 unpaid invoices: Wilson ($230, 12 days), Patel ($180, 18 days), Singh ($340, 31 days).";
+    } else if (/payout|when.+paid|stripe/.test(lower)) {
+      toolCalls.push({ name: 'lookup_payouts', args: {}, result: { count: 2 } });
+      response = "Two payouts pending: $640 on Wednesday, $420 next Monday.";
+    } else if (/tell|let.+know|message/.test(lower) && /her|him|customer/.test(lower)) {
+      toolCalls.push({ name: 'send_message_to_customer', args: { customerId: '?', body: '?' }, result: { needsConfirm: true } });
+      response = "Want me to send 'on my way' to Mary? Just say yes.";
+    } else if (/finished|done with|wrap/.test(lower)) {
+      toolCalls.push({ name: 'mark_job_complete', args: { jobId: '?' }, result: { status: 'COMPLETE' } });
+      response = "Done. Marked complete. Want me to draft an invoice?";
+    } else {
+      response = "Got it. What would you like me to do?";
+    }
+  } else if (inboundActor.kind === 'HOMEOWNER') {
+    if (/fair price|how much|cost|charge/.test(lower)) {
+      toolCalls.push({ name: 'web_research', args: { q: 'fair price' }, result: { sources: 3 } });
+      response = "A standard faucet replacement runs about $250-$500 in your area depending on the fixture. This is general info, not a quote for your specific situation.";
+    } else if (/find|need|looking for/.test(lower) && /plumber|electrician|hvac|cleaner|handy/.test(lower)) {
+      toolCalls.push({ name: 'record_task_fact', args: { key: 'service_category', value: 'plumbing' }, result: { ok: true } });
+      response = "Happy to help. What zip code are you in?";
+    } else if (/\d{5}/.test(lower)) {
+      toolCalls.push({ name: 'record_task_fact', args: { key: 'zip', value: lower.match(/\d{5}/)[0] }, result: { ok: true } });
+      toolCalls.push({ name: 'find_local_pros', args: { zip: lower.match(/\d{5}/)[0] }, result: { count: 3 } });
+      response = "Found 3 plumbers in your area. Top pick is Mike's Plumbing (4.8★, 87 jobs). Want me to have him call you?";
+    } else if (/leaking|leak|broken|not working/.test(lower)) {
+      response = "Sorry to hear that. What zip are you in, and is it dripping constantly or only when the tap is on?";
+    } else {
+      response = "Hi! I'm Village, your AI assistant for home services. What can I help with?";
+    }
+  } else if (inboundActor.kind === 'CREW') {
+    if (/what.+day|where.+going|jobs do i have/.test(lower)) {
+      toolCalls.push({ name: 'my_assignments_today', args: {}, result: { count: 1 } });
+      response = "One job today: 9am at the Hendersons (1840 Habersham Rd). Customer is Bob.";
+    } else if (/address|where.+next/.test(lower)) {
+      toolCalls.push({ name: 'job_location', args: { jobId: '?' }, result: { address: '...' } });
+      response = "1840 Habersham Rd. Gate code 1492. Park on the street, not the driveway.";
+    } else if (/on site|arrived|here/.test(lower)) {
+      toolCalls.push({ name: 'mark_arrived', args: { jobId: '?' }, result: { status: 'IN_PROGRESS' } });
+      response = "Marked arrived. Let Mike know if you need anything.";
+    } else if (/finished|done|wrap/.test(lower)) {
+      toolCalls.push({ name: 'mark_complete', args: { jobId: '?' }, result: { status: 'COMPLETE' } });
+      response = "Done. Mike's been notified.";
+    } else {
+      response = "Got it. Need anything else?";
+    }
+  } else if (inboundActor.kind === 'PARENT') {
+    if (/how.+doing|this week|how.+going/.test(lower)) {
+      toolCalls.push({ name: 'get_provider_activity_summary', args: { period: 'week' }, result: { jobs: 4, hours: 6, gross: 180 } });
+      response = "Busy week — 4 lawns mowed, about 6 hours of work, $180 gross. No complaints.";
+    } else if (/safe|safety|alert|issue|problem/.test(lower)) {
+      toolCalls.push({ name: 'get_safety_alerts', args: {}, result: { count: 0 } });
+      response = "Nothing flagged this week. All jobs in familiar zip codes, all finished before 7pm.";
+    } else if (/customer|who paid|invoice|money/.test(lower)) {
+      response = "I can share aggregate numbers but not customer-level details. Want a weekly summary instead?";
+    } else if (/turn off|disable|stop notif/.test(lower)) {
+      response = "I can adjust which alerts you get. Want to turn off specific events, or pause everything?";
+    } else {
+      response = "Hi! Happy to share an update on Tommy. What would you like to know?";
+    }
+  }
+
+  // Group chat: route sensitive things to provider DM
+  if (conv.mode === 'customer_group' || conv.mode === 'team_group') {
+    if (/ar |unpaid|payout|margin|past due/.test(lower) && inboundActor.kind === 'PROVIDER') {
+      toolCalls.push({ name: 'send_provider_dm', args: { body: '...' }, result: { delivered: true } });
+      response = "Let me follow up on that with you privately.";
+    }
+  }
+
+  const usage = {
+    model: 'claude-haiku-5-5',
+    inputTokens: 850 + Math.floor(Math.random() * 200),
+    cachedInputTokens: 600 + Math.floor(Math.random() * 200),
+    outputTokens: 30 + Math.floor(Math.random() * 60),
+    costMicroDollars: 5000 + Math.floor(Math.random() * 3000),
+  };
+
+  return { response, toolCalls, ctx, tools, usage };
+}
+
+function composeToolsFor(mode, role) {
+  const ALL_TOOLS = {
+    lookup_jobs_today:      ['PROVIDER', 'CREW'],
+    lookup_next_job:        ['PROVIDER'],
+    get_schedule:           ['PROVIDER'],
+    get_job_details:        ['PROVIDER'],
+    search_customers:       ['PROVIDER'],
+    get_customer_history:   ['PROVIDER'],
+    lookup_unpaid:          ['PROVIDER'],
+    lookup_ar_aging:        ['PROVIDER'],
+    lookup_payouts:         ['PROVIDER'],
+    draft_quote:            ['PROVIDER'],
+    send_quote:             ['PROVIDER'],
+    draft_invoice:          ['PROVIDER'],
+    send_invoice:           ['PROVIDER'],
+    send_message_to_customer: ['PROVIDER'],
+    schedule_job:           ['PROVIDER'],
+    reschedule_job:         ['PROVIDER'],
+    mark_job_complete:      ['PROVIDER'],
+    record_payment:         ['PROVIDER'],
+    log_expense:            ['PROVIDER'],
+    add_customer:           ['PROVIDER'],
+    add_crew_member:        ['PROVIDER'],
+    my_assignments_today:   ['CREW'],
+    my_schedule_this_week:  ['CREW'],
+    active_job_contact:     ['CREW'],
+    job_location:           ['CREW'],
+    mark_arrived:           ['CREW'],
+    mark_complete:          ['CREW'],
+    request_help:           ['CREW'],
+    upload_job_photo:       ['CREW'],
+    web_research:           ['HOMEOWNER', 'PROVIDER'],
+    find_local_pros:        ['HOMEOWNER'],
+    photo_triage:           ['HOMEOWNER', 'PROVIDER', 'CREW'],
+    request_callback:       ['HOMEOWNER'],
+    book_with_provider:     ['HOMEOWNER'],
+    record_identity:        ['HOMEOWNER', 'PROVIDER', 'CREW', 'PARENT'],
+    record_task_fact:       ['HOMEOWNER', 'PROVIDER'],
+    check_missing_facts:    ['HOMEOWNER', 'PROVIDER', 'CREW'],
+    get_provider_activity_summary: ['PARENT'],
+    list_recent_jobs:       ['PARENT'],
+    get_safety_alerts:      ['PARENT'],
+    get_my_notification_settings: ['PARENT'],
+    update_my_notification_preferences: ['PARENT'],
+    request_provider_message: ['PARENT'],
+    send_provider_dm:       ['AI_IN_GROUP'],
+    send_crew_dm:           ['AI_IN_GROUP'],
+    send_customer_dm:       ['AI_IN_GROUP'],
+  };
+
+  let allowed = Object.entries(ALL_TOOLS).filter(([n, roles]) => {
+    return roles.includes(role) || (roles.includes('AI_IN_GROUP') && (mode === 'customer_group' || mode === 'team_group'));
+  }).map(([n]) => n);
+
+  // Group restrictions
+  if (mode === 'customer_group') {
+    const blocked = ['lookup_unpaid', 'lookup_ar_aging', 'lookup_payouts', 'get_customer_history'];
+    allowed = allowed.filter(n => !blocked.includes(n));
+  }
+  if (mode === 'team_group') {
+    const blocked = ['lookup_ar_aging', 'lookup_payouts', 'draft_quote', 'draft_invoice', 'send_quote', 'send_invoice', 'record_payment'];
+    allowed = allowed.filter(n => !blocked.includes(n));
+  }
+
+  return allowed;
+}
+
+// ============================================================================
+// Helpers
+// ============================================================================
+
+function id(prefix) {
+  return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function makeActor(kind, name, phone, email, tenantId) {
+  return { id: id('a'), kind, name, phone, email, tenantId: tenantId || null };
+}
+
+function makeConversation(mode, tenantId, participantIds, messages = []) {
+  const conv = {
+    id: id('c'),
+    tenantId,
+    mode,
+    participantIds,
+    messages: messages.map((m, i) => ({
+      id: id('m'),
+      actorId: m.actorId,
+      body: m.body,
+      timestamp: new Date(Date.now() - (messages.length - i) * 60000).toISOString(),
+    })),
+  };
+  state.conversations.push(conv);
+  return conv;
+}
+
+function sendMessage(convId, actorId, body) {
+  const conv = state.conversations.find(c => c.id === convId);
+  if (!conv) return;
+  const inboundActor = state.actors.find(a => a.id === actorId);
+
+  // Add inbound
+  conv.messages.push({
+    id: id('m'),
+    actorId: actorId,
+    body: body,
+    timestamp: new Date().toISOString(),
+  });
+
+  // Generate response (only if AI is a participant)
+  const aiActor = state.actors.find(a => a.kind === 'AI');
+  if (conv.participantIds.includes(aiActor.id) && inboundActor.kind !== 'AI') {
+    const { response, toolCalls, ctx, tools, usage } = generateMockResponse(conv, inboundActor, body);
+
+    setTimeout(() => {
+      conv.messages.push({
+        id: id('m'),
+        actorId: aiActor.id,
+        body: response,
+        timestamp: new Date().toISOString(),
+      });
+
+      turnCounter++;
+      state.traces.unshift({
+        id: id('t'),
+        turnId: `turn_${turnCounter}`,
+        conversationId: convId,
+        timestamp: new Date().toISOString(),
+        from: inboundActor,
+        inboundBody: body,
+        ctx,
+        toolsAllowed: tools,
+        toolCalls,
+        response,
+        usage,
+      });
+
+      renderPanes();
+      renderTrace();
+    }, 600 + Math.random() * 400);
+  }
+
+  renderPanes();
+}
+
+// ============================================================================
+// Render
+// ============================================================================
+
+function renderAll() {
+  renderActors();
+  renderModeCounts();
+  renderPanes();
+  renderTrace();
+  renderProfileCustomerSelect();
+  renderProfileGrid();
+}
+
+function renderActors() {
+  const el = document.getElementById('actor-list');
+  if (state.actors.length === 0) {
+    el.innerHTML = '<div style="font-size: 12px; color: var(--fg-soft); padding: 8px 4px;">Load a scenario to see actors.</div>';
+    return;
+  }
+  el.innerHTML = state.actors.filter(a => a.kind !== 'AI').map(a => `
+    <div class="actor" title="${a.phone || a.email || ''}">
+      <div class="actor-avatar av-${a.kind.toLowerCase()}">${initials(a.name)}</div>
+      <div class="actor-meta">
+        <div class="actor-name">${a.name}</div>
+        <div class="actor-role">${a.kind.toLowerCase()}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderModeCounts() {
+  const modes = ['provider_dm', 'homeowner_dm', 'crew_dm', 'parent_dm', 'customer_group', 'team_group'];
+  modes.forEach(m => {
+    const count = state.conversations.filter(c => c.mode === m).length;
+    const el = document.getElementById(`count-${m}`);
+    if (el) el.textContent = count;
+  });
+}
+
+function renderPanes() {
+  const container = document.getElementById('panes');
+  const convs = state.conversations.filter(c => c.mode === state.activeMode);
+
+  if (convs.length === 0) {
+    container.innerHTML = `
+      <div class="empty">
+        <h2>No ${labelForMode(state.activeMode)} conversations yet</h2>
+        <p>Load a scenario from the dropdown, or pick a different mode in the left sidebar.</p>
+      </div>
+    `;
+    return;
+  }
+
+  // If multiple conversations in this mode, show the first one (could add tabs later)
+  const conv = convs[0];
+  state.activeConversationId = conv.id;
+
+  // Build a pane per non-AI participant
+  const participants = conv.participantIds.map(pid => state.actors.find(a => a.id === pid));
+  const humanParticipants = participants.filter(a => a.kind !== 'AI');
+  const aiActor = participants.find(a => a.kind === 'AI');
+
+  container.innerHTML = humanParticipants.map(p => renderPane(conv, p, aiActor, humanParticipants.length > 1)).join('');
+
+  // Wire up composers
+  document.querySelectorAll('.composer textarea').forEach(ta => {
+    ta.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        const btn = ta.closest('.composer').querySelector('.send-btn');
+        btn.click();
+      }
+    });
+  });
+  document.querySelectorAll('.send-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const ta = btn.closest('.composer').querySelector('textarea');
+      const actorId = btn.dataset.actorId;
+      const convId = btn.dataset.convId;
+      const body = ta.value.trim();
+      if (!body) return;
+      ta.value = '';
+      sendMessage(convId, actorId, body);
+    });
+  });
+
+  // Auto-scroll each thread to bottom
+  document.querySelectorAll('.thread').forEach(t => {
+    t.scrollTop = t.scrollHeight;
+  });
+}
+
+function renderPane(conv, viewer, aiActor, isGroup) {
+  const messages = conv.messages.map(m => {
+    const msgActor = state.actors.find(a => a.id === m.actorId);
+    const isMe = m.actorId === viewer.id;
+    const isAi = msgActor.kind === 'AI';
+    let cls = 'inbound';
+    if (isMe) cls = 'outbound';
+    else if (isAi) cls = 'ai';
+
+    const showSender = isGroup && !isMe;
+    return `
+      ${showSender ? `<div style="font-size: 10.5px; color: var(--fg-muted); margin: 4px 6px 0; ${isMe ? 'align-self: flex-end' : 'align-self: flex-start'}">${msgActor.name}${isAi ? '' : ` (${msgActor.kind.toLowerCase()})`}</div>` : ''}
+      <div class="bubble ${cls}">${escape(m.body)}</div>
+    `;
+  }).join('');
+
+  const channel = 'SMS';
+
+  return `
+    <div class="pane">
+      <div class="pane-head">
+        <div class="actor-avatar av-${viewer.kind.toLowerCase()}">${initials(viewer.name)}</div>
+        <div class="pane-head-info">
+          <div class="pane-head-name">${viewer.name}</div>
+          <div class="pane-head-meta">${viewer.kind.toLowerCase()} · ${viewer.phone || viewer.email || 'no contact'}</div>
+        </div>
+        <span class="pane-head-channel">${channel}</span>
+      </div>
+      <div class="thread">${messages}</div>
+      <div class="composer">
+        <textarea placeholder="Send as ${viewer.name.split(' ')[0]}..." rows="1"></textarea>
+        <button class="send-btn" data-actor-id="${viewer.id}" data-conv-id="${conv.id}" title="Send">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M2 8l12-6-4 14-3-6-5-2z" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function renderTrace() {
+  const el = document.getElementById('trace-body');
+  if (state.traces.length === 0) {
+    el.innerHTML = '<div class="trace-empty">Trace entries appear here after each turn. Click any entry to expand. Use the copy button to grab the JSON for debugging.</div>';
+    return;
+  }
+  el.innerHTML = state.traces.slice(0, 30).map(t => `
+    <div class="trace-entry" data-id="${t.id}">
+      <div class="trace-entry-head">
+        <div>
+          <span class="trace-turn-id">${t.turnId}</span>
+          <span class="trace-actor" style="margin-left: 6px;">${t.from.name}</span>
+          <span style="color: var(--fg-soft); margin-left: 4px;">→ Village</span>
+        </div>
+        <button class="trace-copy" data-id="${t.id}" title="Copy as JSON">copy</button>
+      </div>
+      <div class="trace-entry-body">
+        <div class="trace-section">
+          <div class="trace-section-label">Inbound</div>
+          <div class="trace-pre">${escape(t.inboundBody)}</div>
+        </div>
+        <div class="trace-section">
+          <div class="trace-section-label">Resolved context</div>
+          <div class="trace-kv">
+            <span class="trace-key">mode</span><span class="trace-val">${t.ctx.mode}</span>
+            <span class="trace-key">channel</span><span class="trace-val">${t.ctx.channel}</span>
+            <span class="trace-key">role</span><span class="trace-val">${t.ctx.role}</span>
+            <span class="trace-key">tenantId</span><span class="trace-val">${t.ctx.tenantId}</span>
+            <span class="trace-key">actorId</span><span class="trace-val">${t.ctx.actorId}</span>
+            <span class="trace-key">participants</span><span class="trace-val">${t.ctx.participants.map(p => p.name).join(', ')}</span>
+          </div>
+        </div>
+        <div class="trace-section">
+          <div class="trace-section-label">Tools allowed (${t.toolsAllowed.length})</div>
+          <div class="trace-pre" style="font-size: 10.5px; max-height: 80px; overflow-y: auto;">${t.toolsAllowed.join(', ')}</div>
+        </div>
+        <div class="trace-section">
+          <div class="trace-section-label">Tools called (${t.toolCalls.length})</div>
+          ${t.toolCalls.length === 0 ? '<div style="color: var(--fg-soft); font-size: 11px;">No tools called this turn</div>' : t.toolCalls.map(tc => `
+            <div class="trace-tool">
+              <span class="trace-tool-name">${tc.name}</span>
+              <div class="trace-tool-args">args: ${JSON.stringify(tc.args)} → ${JSON.stringify(tc.result)}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="trace-section">
+          <div class="trace-section-label">Response</div>
+          <div class="trace-pre">${escape(t.response)}</div>
+        </div>
+        <div class="trace-section">
+          <div class="trace-section-label">Usage</div>
+          <div class="trace-kv">
+            <span class="trace-key">model</span><span class="trace-val">${t.usage.model}</span>
+            <span class="trace-key">input</span><span class="trace-val">${t.usage.inputTokens} (${t.usage.cachedInputTokens} cached)</span>
+            <span class="trace-key">output</span><span class="trace-val">${t.usage.outputTokens}</span>
+            <span class="trace-key">cost</span><span class="trace-val">$${(t.usage.costMicroDollars / 1_000_000).toFixed(4)}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  // Wire up expand/collapse
+  document.querySelectorAll('.trace-entry-head').forEach(h => {
+    h.addEventListener('click', (e) => {
+      if (e.target.classList.contains('trace-copy')) return;
+      h.parentElement.classList.toggle('expanded');
+    });
+  });
+
+  // Wire up copy
+  document.querySelectorAll('.trace-copy').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const trace = state.traces.find(t => t.id === btn.dataset.id);
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(trace, null, 2));
+        btn.textContent = 'copied';
+        btn.classList.add('copied');
+        setTimeout(() => {
+          btn.textContent = 'copy';
+          btn.classList.remove('copied');
+        }, 1200);
+      } catch (err) {
+        alert('Could not copy. Try a different browser.');
+      }
+    });
+  });
+}
+
+// ============================================================================
+// Utilities
+// ============================================================================
+
+function initials(name) {
+  return name.split(/\s+/).map(p => p[0]).slice(0, 2).join('').toUpperCase();
+}
+function escape(s) {
+  return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function labelForMode(m) {
+  return ({
+    provider_dm: 'Provider DM',
+    homeowner_dm: 'Homeowner DM',
+    crew_dm: 'Crew DM',
+    parent_dm: 'Parent DM',
+    customer_group: 'Customer group',
+    team_group: 'Team group',
+  })[m];
+}
+
+// ============================================================================
+// Profile tab: provider contact buttons
+// ============================================================================
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isUuid(value) {
+  return UUID_RE.test(value);
+}
+
+async function loadDbProviders() {
+  try {
+    const res = await fetch('/api/dev/tenant');
+    if (!res.ok) return;
+    const data = await res.json();
+    state.dbProviders = data.items || [];
+  } catch (err) {
+    console.warn('[sim] could not load DB providers', err);
+  }
+}
+
+function getProfileProviders() {
+  const byId = new Map();
+  state.tenants.forEach(t => {
+    byId.set(t.id, { id: t.id, label: t.name, source: 'scenario' });
+  });
+  state.dbProviders.forEach(p => {
+    byId.set(p.id, { id: p.id, label: p.label, source: 'database' });
+  });
+  return Array.from(byId.values());
+}
+
+function renderProfileCustomerSelect() {
+  const sel = document.getElementById('profile-customer-select');
+  if (!sel) return;
+  const homeowners = state.actors.filter(a => a.kind === 'HOMEOWNER');
+  const prev = state.profileCustomerId;
+  sel.innerHTML = '<option value="">— Pick a homeowner —</option>' +
+    homeowners.map(h => `<option value="${h.id}">${escape(h.name)}${h.phone ? ` (${h.phone})` : ''}</option>`).join('');
+  if (prev && homeowners.some(h => h.id === prev)) sel.value = prev;
+  else if (homeowners.length === 1) {
+    sel.value = homeowners[0].id;
+    state.profileCustomerId = homeowners[0].id;
+  }
+}
+
+async function fetchContactLinks(providerProfileId) {
+  if (state.contactLinksCache[providerProfileId]) {
+    return state.contactLinksCache[providerProfileId];
+  }
+  const res = await fetch(`/api/dev/provider-contact?providerProfileId=${encodeURIComponent(providerProfileId)}`);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || `HTTP ${res.status}`);
+  }
+  const links = await res.json();
+  state.contactLinksCache[providerProfileId] = links;
+  return links;
+}
+
+function buildMockContactLinks(provider) {
+  const villagePhone = '+14041000005';
+  const slug = provider.label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'provider';
+  const providerEmail = `${slug}@mail.village.example.com`;
+  const smsBody = `VILLAGE-mock-${provider.id.slice(0, 8)}`;
+  const digits = villagePhone.replace(/\D/g, '');
+  const smsUri = `sms:+${digits}?body=${encodeURIComponent(smsBody)}`;
+  const emailSubject = `Question for ${provider.label}`;
+  const emailBody = 'Hi, I found you on Village and would like to get in touch.';
+  return {
+    providerProfileId: provider.id,
+    businessName: provider.label,
+    smsBody,
+    mock: true,
+    sms: { villagePhone, uri: smsUri, imessageUri: smsUri, androidUri: smsUri },
+    email: {
+      providerEmail,
+      subject: emailSubject,
+      body: emailBody,
+      uri: `mailto:${providerEmail}?${new URLSearchParams({ subject: emailSubject, body: emailBody }).toString()}`,
+    },
+  };
+}
+
+async function renderProfileGrid() {
+  const grid = document.getElementById('profile-grid');
+  if (!grid) return;
+
+  const providers = getProfileProviders();
+  if (providers.length === 0) {
+    grid.innerHTML = '<div class="profile-empty">Load a scenario to preview provider contact buttons.</div>';
+    return;
+  }
+
+  grid.innerHTML = providers.map(p => `
+    <div class="profile-card" data-provider-id="${escape(p.id)}">
+      <div class="profile-card-head">
+        <div class="profile-card-avatar">${initials(p.label)}</div>
+        <div>
+          <p class="profile-card-title">${escape(p.label)}</p>
+          <p class="profile-card-sub">${p.source === 'database' ? 'Live provider (DB)' : 'Scenario provider'} · ${escape(p.id)}</p>
+        </div>
+      </div>
+      <div class="contact-actions" id="contact-actions-${escape(p.id)}">
+        <span style="font-size:12px;color:var(--fg-muted);">Loading contact links…</span>
+      </div>
+      <div class="contact-meta" id="contact-meta-${escape(p.id)}"></div>
+    </div>
+  `).join('');
+
+  for (const provider of providers) {
+    loadProviderContactCard(provider);
+  }
+}
+
+async function loadProviderContactCard(provider) {
+  const actionsEl = document.getElementById(`contact-actions-${provider.id}`);
+  const metaEl = document.getElementById(`contact-meta-${provider.id}`);
+  if (!actionsEl || !metaEl) return;
+
+  try {
+    let links;
+    if (isUuid(provider.id)) {
+      links = await fetchContactLinks(provider.id);
+    } else {
+      links = buildMockContactLinks(provider);
+    }
+    renderProviderContactActions(provider.id, links, actionsEl, metaEl);
+  } catch (err) {
+    actionsEl.innerHTML = `<span class="profile-error">${escape(String(err.message || err))}</span>`;
+    metaEl.innerHTML = '';
+  }
+}
+
+function renderProviderContactActions(providerId, links, actionsEl, metaEl) {
+  const emailBtn = links.email
+    ? `<button class="btn-contact" data-action="email" data-provider="${escape(providerId)}">Email provider</button>`
+    : '';
+
+  actionsEl.innerHTML = `
+    <button class="btn-contact primary" data-action="sms" data-provider="${escape(providerId)}" title="Opens iMessage or Messages with Village number and token pre-filled">Text via iMessage</button>
+    <button class="btn-contact primary" data-action="android" data-provider="${escape(providerId)}" title="Same sms: deeplink; Android Messages handles it">Text via Android</button>
+    ${emailBtn}
+    <button class="btn-contact" data-action="copy-sms" data-provider="${escape(providerId)}">Copy SMS link</button>
+    <button class="btn-contact" data-action="simulate" data-provider="${escape(providerId)}">Simulate SMS send</button>
+  `;
+
+  const mockNote = links.mock
+    ? '<br><strong>Note:</strong> Scenario IDs use mock SMS tokens. Switch to a DB provider UUID in Real mode for signed tokens.'
+    : '';
+
+  const emailMeta = links.email
+    ? `<span class="mono-block">Email → ${escape(links.email.providerEmail)} (provider identified by inbox address)</span>`
+    : '<span class="mono-block">Email — no inbox provisioned for this provider yet.</span>';
+
+  metaEl.innerHTML = `
+    Inbound SMS must start with <code>${escape(links.smsBody)}</code> because all customers share one Village number.
+    ${mockNote}
+    <span class="mono-block">SMS → ${escape(links.sms.villagePhone)}</span>
+    ${emailMeta}
+  `;
+
+  actionsEl.querySelectorAll('[data-action]').forEach(btn => {
+    btn.addEventListener('click', () => handleProfileContactAction(btn.dataset.action, providerId, links));
+  });
+}
+
+function handleProfileContactAction(action, providerId, links) {
+  if (action === 'sms' || action === 'android') {
+    window.location.href = action === 'sms' ? links.sms.imessageUri : links.sms.androidUri;
+    return;
+  }
+  if (action === 'email') {
+    if (!links.email) {
+      alert('No provider email inbox configured.');
+      return;
+    }
+    window.location.href = links.email.uri;
+    return;
+  }
+  if (action === 'copy-sms') {
+    navigator.clipboard.writeText(links.sms.uri).then(() => alert('SMS deeplink copied.')).catch(() => alert(links.sms.uri));
+    return;
+  }
+  if (action === 'simulate') {
+    simulateProfileContactSend(links);
+  }
+}
+
+function simulateProfileContactSend(links) {
+  const customerId = state.profileCustomerId || document.getElementById('profile-customer-select')?.value;
+  if (!customerId) {
+    alert('Pick a homeowner customer persona first.');
+    return;
+  }
+  const customer = state.actors.find(a => a.id === customerId);
+  if (!customer) {
+    alert('Customer not found.');
+    return;
+  }
+
+  // Switch to conversations view and homeowner_dm mode.
+  setActiveView('conversations');
+  state.activeMode = 'homeowner_dm';
+  document.querySelectorAll('.mode-pill').forEach(b => {
+    b.classList.toggle('active', b.dataset.convMode === 'homeowner_dm');
+  });
+
+  const village = state.actors.find(a => a.kind === 'AI');
+  let conv = state.conversations.find(c => c.mode === 'homeowner_dm' && c.participantIds.includes(customerId));
+
+  if (!conv) {
+    conv = makeConversation('homeowner_dm', links.providerProfileId || state.tenants[0]?.id || 'tenant', [customerId, village.id], []);
+  }
+
+  const body = `${links.smsBody} Hi, I'd like to get in touch about your services.`;
+
+  if (state.backendMode === 'real' && customer.phone) {
+    sendMessageReal(conv.id, customerId, body);
+  } else {
+    sendMessage(conv.id, customerId, body);
+  }
+}
+
+function setActiveView(view) {
+  state.activeView = view;
+  document.querySelectorAll('.view-tab').forEach(tab => {
+    tab.classList.toggle('active', tab.dataset.view === view);
+  });
+  document.getElementById('conversations-workspace').classList.toggle('hidden', view !== 'conversations');
+  document.getElementById('inbox-workspace').classList.toggle('active', view === 'inbox');
+  document.getElementById('profile-workspace').classList.toggle('active', view === 'profile');
+  if (view === 'profile') renderProfileGrid();
+  if (view === 'inbox') renderInboxGrid();
+}
+
+// ============================================================================
+// Inbox tab: provider → customer/crew contact buttons
+// ============================================================================
+
+function getInboxParticipants() {
+  return state.actors.filter(a => a.kind === 'HOMEOWNER' || a.kind === 'CREW');
+}
+
+function inferParticipantChannel(actor) {
+  if (actor.email && !actor.phone) return 'email';
+  if (actor.phone && !actor.email) return 'sms';
+  // Prefer SMS when both exist (matches most demo threads).
+  return actor.phone ? 'sms' : actor.email ? 'email' : null;
+}
+
+function buildMockParticipantLinks(actor, tenantId) {
+  const channel = inferParticipantChannel(actor);
+  if (!channel) return null;
+
+  const villagePhone = '+14041000005';
+  const slug = state.tenants[0]?.slug || 'provider';
+  const villageCcEmail = `${slug}@mail.village.example.com`;
+  const firstName = actor.name.split(/\s+/)[0] || actor.name;
+  const body = `Hi ${firstName},`;
+
+  if (channel === 'sms' && actor.phone) {
+    const vDigits = villagePhone.replace(/\D/g, '');
+    const pDigits = actor.phone.replace(/\D/g, '');
+    const encodedBody = encodeURIComponent(body);
+    const addressList = encodeURIComponent(`+${vDigits},+${pDigits}`);
+    return {
+      channel: 'sms',
+      participantDisplayName: actor.name,
+      sms: {
+        villagePhone,
+        imessageGroupUri: `sms:/open?addresses=${addressList}&body=${encodedBody}`,
+        androidGroupUri: `sms:+${pDigits},+${vDigits}?body=${encodedBody}`,
+      },
+      email: null,
+      mock: true,
+    };
+  }
+
+  if (channel === 'email' && actor.email) {
+    const subject = `Update for ${actor.name}`;
+    const emailBody = `${body}\n\n`;
+    return {
+      channel: 'email',
+      participantDisplayName: actor.name,
+      sms: null,
+      email: {
+        participantEmail: actor.email,
+        villageCcEmail,
+        uri: `mailto:${actor.email}?${new URLSearchParams({ cc: villageCcEmail, subject, body: emailBody }).toString()}`,
+      },
+      mock: true,
+    };
+  }
+
+  return null;
+}
+
+async function fetchParticipantLinks(actor, tenantId) {
+  const channel = inferParticipantChannel(actor);
+  if (!channel || !isUuid(tenantId)) {
+    return buildMockParticipantLinks(actor, tenantId);
+  }
+
+  const params = new URLSearchParams({
+    channel,
+    name: actor.name,
+    tenantId,
+  });
+  if (actor.phone) params.set('phone', actor.phone);
+  if (actor.email) params.set('email', actor.email);
+
+  const res = await fetch(`/api/dev/participant-contact?${params.toString()}`);
+  if (!res.ok) {
+    return buildMockParticipantLinks(actor, tenantId);
+  }
+  return res.json();
+}
+
+function renderInboxParticipantActions(actorId, links, actionsEl, metaEl) {
+  const name = links.participantDisplayName;
+  if (links.channel === 'sms' && links.sms) {
+    actionsEl.innerHTML = `
+      <button class="btn-contact primary" data-action="sms-ios">Text via iMessage (group)</button>
+      <button class="btn-contact primary" data-action="sms-android">Text via Android (group)</button>
+      <button class="btn-contact" data-action="copy-sms">Copy SMS link</button>
+    `;
+    metaEl.innerHTML = `
+      Group text with Village (<code>${escape(links.sms.villagePhone)}</code>) and ${escape(name)}.
+      ${links.mock ? '<br><strong>Note:</strong> Using mock endpoints for scenario data.' : ''}
+    `;
+    actionsEl.querySelector('[data-action="sms-ios"]')?.addEventListener('click', () => {
+      window.location.href = links.sms.imessageGroupUri;
+    });
+    actionsEl.querySelector('[data-action="sms-android"]')?.addEventListener('click', () => {
+      window.location.href = links.sms.androidGroupUri;
+    });
+    actionsEl.querySelector('[data-action="copy-sms"]')?.addEventListener('click', () => {
+      navigator.clipboard.writeText(links.sms.imessageGroupUri).catch(() => alert(links.sms.imessageGroupUri));
+    });
+    return;
+  }
+
+  if (links.channel === 'email' && links.email) {
+    actionsEl.innerHTML = `<button class="btn-contact primary" data-action="email">Email ${escape(name)}</button>`;
+    metaEl.innerHTML = `
+      Mail to ${escape(links.email.participantEmail)} with Village inbox CC (<code>${escape(links.email.villageCcEmail)}</code>).
+      ${links.mock ? '<br><strong>Note:</strong> Using mock endpoints for scenario data.' : ''}
+    `;
+    actionsEl.querySelector('[data-action="email"]')?.addEventListener('click', () => {
+      window.location.href = links.email.uri;
+    });
+  }
+}
+
+async function loadInboxParticipantCard(actor, tenantId) {
+  const cardId = `inbox-${actor.id}`;
+  const actionsEl = document.getElementById(`contact-actions-${cardId}`);
+  const metaEl = document.getElementById(`contact-meta-${cardId}`);
+  if (!actionsEl || !metaEl) return;
+
+  try {
+    const links = await fetchParticipantLinks(actor, tenantId);
+    if (!links) {
+      actionsEl.innerHTML = '<span class="profile-error">No phone or email for this contact.</span>';
+      return;
+    }
+    renderInboxParticipantActions(actor.id, links, actionsEl, metaEl);
+  } catch (err) {
+    actionsEl.innerHTML = `<span class="profile-error">${escape(String(err.message || err))}</span>`;
+  }
+}
+
+async function renderInboxGrid() {
+  const grid = document.getElementById('inbox-grid');
+  if (!grid) return;
+
+  const participants = getInboxParticipants();
+  const tenantId = state.tenants[0]?.id;
+
+  if (participants.length === 0 || !tenantId) {
+    grid.innerHTML = '<div class="profile-empty">Load a scenario to preview provider contact buttons.</div>';
+    return;
+  }
+
+  grid.innerHTML = participants.map(a => {
+    const channel = inferParticipantChannel(a) || '?';
+    const cardId = `inbox-${a.id}`;
+    return `
+      <div class="profile-card">
+        <div class="profile-card-head">
+          <div class="profile-card-avatar">${initials(a.name)}</div>
+          <div>
+            <p class="profile-card-title">${escape(a.name)}</p>
+            <p class="profile-card-sub">${a.kind.toLowerCase()} · ${channel} · ${escape(a.phone || a.email || 'no contact')}</p>
+          </div>
+        </div>
+        <div class="contact-actions" id="contact-actions-${cardId}">
+          <span style="font-size:12px;color:var(--fg-muted);">Loading…</span>
+        </div>
+        <div class="contact-meta" id="contact-meta-${cardId}"></div>
+      </div>
+    `;
+  }).join('');
+
+  for (const actor of participants) {
+    loadInboxParticipantCard(actor, tenantId);
+  }
+}
+
+// ============================================================================
+// Wire up controls
+// ============================================================================
+
+document.querySelectorAll('.view-tab').forEach(btn => {
+  btn.addEventListener('click', () => setActiveView(btn.dataset.view));
+});
+
+document.getElementById('profile-customer-select')?.addEventListener('change', (e) => {
+  state.profileCustomerId = e.target.value || null;
+});
+
+document.querySelectorAll('.mode-pill').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-pill').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.activeMode = btn.dataset.convMode;
+    renderPanes();
+  });
+});
+
+document.getElementById('scenario-select').addEventListener('change', (e) => {
+  const v = e.target.value;
+  if (v === 'solo') seedSolo();
+  else if (v === 'crew') seedCrew();
+  else if (v === 'minor') seedMinor();
+});
+
+document.getElementById('reseed-btn').addEventListener('click', () => {
+  const v = document.getElementById('scenario-select').value;
+  if (v === 'solo') seedSolo();
+  else if (v === 'crew') seedCrew();
+  else if (v === 'minor') seedMinor();
+  else alert('Pick a scenario first.');
+});
+
+document.getElementById('wipe-btn').addEventListener('click', () => {
+  if (confirm('Wipe all simulator data?')) {
+    document.getElementById('scenario-select').value = '';
+    wipeAll();
+  }
+});
+
+document.getElementById('trace-toggle-btn').addEventListener('click', () => {
+  const main = document.querySelector('.main');
+  main.classList.toggle('trace-collapsed');
+  document.getElementById('trace-toggle-btn').textContent =
+    main.classList.contains('trace-collapsed') ? 'Show' : 'Hide';
+});
+
+// ============================================================================
+// Backend mode toggle
+// ============================================================================
+
+document.querySelectorAll('.mode-btn[data-mode]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (btn.disabled) return;
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.backendMode = btn.dataset.mode;
+  });
+});
+
+// ============================================================================
+// Real mode: POST to /api/dev/simulator/inbound, poll for reply
+// ============================================================================
+
+// Sends a message via the real backend pipeline.
+// The conversation must have a `realConversationId` set (from the DB).
+async function sendMessageReal(convId, actorId, body) {
+  const conv = state.conversations.find(c => c.id === convId);
+  if (!conv) return;
+  const actor = state.actors.find(a => a.id === actorId);
+  if (!actor || !actor.phone) {
+    alert('Real mode requires an actor with a phone number.');
+    return;
+  }
+
+  // Add message to local UI immediately.
+  const localMsg = { id: id('m'), actorId, body, timestamp: new Date().toISOString() };
+  conv.messages.push(localMsg);
+  renderPanes();
+
+  // Derive the Village-owned number from the conversation's tenant.
+  const toPhone = conv.realToPhone || '';
+  if (!toPhone) {
+    console.warn('[sim] No realToPhone set on conversation — set conv.realToPhone to your BLOOIO_DEFAULT_NUMBER');
+  }
+
+  try {
+    const res = await fetch('/api/dev/simulator/inbound', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: actor.phone,
+        to: toPhone,
+        body,
+        receivedAt: new Date().toISOString(),
+      }),
+    });
+    if (!res.ok) {
+      console.error('[sim] inbound post failed', res.status, await res.text());
+      return;
+    }
+  } catch (err) {
+    console.error('[sim] inbound post error', err);
+    return;
+  }
+
+  // Poll for the outbound reply; up to 10 seconds.
+  if (!conv.realConversationId) {
+    console.warn('[sim] No realConversationId — cannot poll for replies. Set conv.realConversationId after seeding.');
+    return;
+  }
+  pollForReply(conv, 0, 10);
+}
+
+async function pollForReply(conv, attempts, maxAttempts) {
+  if (attempts >= maxAttempts) return;
+
+  const knownCount = conv.messages.filter(m => {
+    const actor = state.actors.find(a => a.id === m.actorId);
+    return actor && actor.kind === 'AI';
+  }).length;
+
+  try {
+    const res = await fetch(`/api/dev/simulator/messages?conversationId=${conv.realConversationId}`);
+    if (!res.ok) return;
+    const { messages } = await res.json();
+    const outbound = messages.filter(m => m.direction === 'outbound');
+
+    if (outbound.length > knownCount) {
+      // New Village reply arrived; add to UI.
+      const aiActor = state.actors.find(a => a.kind === 'AI');
+      const newest = outbound[outbound.length - 1];
+      const alreadyShown = conv.messages.some(m => m.id === newest.id);
+      if (!alreadyShown) {
+        conv.messages.push({
+          id: newest.id,
+          actorId: aiActor ? aiActor.id : 'village',
+          body: newest.body || '(no body)',
+          timestamp: newest.createdAt,
+        });
+        renderPanes();
+      }
+      return;
+    }
+  } catch (err) {
+    console.warn('[sim] poll error', err);
+  }
+
+  setTimeout(() => pollForReply(conv, attempts + 1, maxAttempts), 1000);
+}
+
+// ============================================================================
+// Patch sendMessage to dispatch to real backend when backendMode === 'real'
+// ============================================================================
+
+const _mockSendMessage = sendMessage;
+function sendMessage(convId, actorId, body) {
+  if (state.backendMode === 'real') {
+    sendMessageReal(convId, actorId, body);
+  } else {
+    _mockSendMessage(convId, actorId, body);
+  }
+}
+
+// Initial render
+loadDbProviders().then(() => renderAll());
+</script>
+
+</body>
+</html>

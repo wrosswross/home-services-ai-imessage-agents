@@ -1,0 +1,27 @@
+{
+  "contractVersion": 1,
+  "ok": true,
+  "withdrawn": true,
+  "reason": "wrong customer",
+  "quote": {
+    "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "token": "qtok",
+    "status": "withdrawn",
+    "totalCents": 30000,
+    "customerId": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    "customerName": "Mike Lee",
+    "notes": null,
+    "sentAt": null,
+    "createdAt": "2026-11-23T15:00:00.000Z",
+    "publicPath": "/quotes/qtok",
+    "lineItems": [
+      {
+        "name": "Gutter cleaning",
+        "unitPriceCents": 30000,
+        "quantity": 1,
+        "lineTotalCents": 30000
+      }
+    ]
+  },
+  "customerNotified": null
+}
